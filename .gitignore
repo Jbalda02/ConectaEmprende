@@ -5,7 +5,8 @@
 /tmp
 /out-tsc
 /bazel-out
-
+/DOCUMENTACION_TECNICA.md
+/DOCUMENTACION_TECNICA.pdf
 # Node
 /node_modules
 npm-debug.log

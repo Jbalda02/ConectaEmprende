@@ -1,5 +1,5 @@
 export const environment  = {
-    api_url: 'https://eureka.osc-fr1.scalingo.io',
+    api_url: 'http://localhost:8080',
     api_auth: '/v1/auth',
     api_blog: '/v1/blog',
     api_eventos: '/v1/eventos',

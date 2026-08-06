@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "../../../../../.."
+		},
+		{
+			"name": "eureka-emprende",
+			"path": "../../../../../../eureka-emprende"
+		},
+		{
+			"name": "ConectaEmprende",
+			"path": "../../../../.."
+		}
+	],
+	"settings": {}
+}
