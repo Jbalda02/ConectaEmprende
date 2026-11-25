@@ -1,0 +1,91 @@
+<div class="consentimiento-ia flex flex-col max-h-[90vh] min-w-0 text-gray-800">
+  <div class="flex items-start gap-2 px-4 sm:px-6 pt-4 sm:pt-6">
+    <mat-icon class="shrink-0 text-orange-500" aria-hidden="true">privacy_tip</mat-icon>
+    <h2 mat-dialog-title id="consentimiento-ia-titulo" class="!m-0 !p-0 !text-lg sm:!text-xl !font-bold !leading-snug break-words min-w-0">
+      {{ documento?.titulo || 'Consentimiento para el uso de inteligencia artificial' }}
+    </h2>
+  </div>
+
+  <mat-dialog-content class="!px-4 sm:!px-6 !pt-3 !pb-2 !max-h-none flex-1 overflow-y-auto">
+    <p *ngIf="data?.motivo" class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 break-words">
+      {{ data?.motivo }}
+    </p>
+
+    <p *ngIf="avisoVersion" role="status" class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 break-words">
+      {{ avisoVersion }}
+    </p>
+
+    <p *ngIf="cargando" role="status" class="py-6 text-center text-sm text-gray-600">Cargando el documento...</p>
+
+    <ng-container *ngIf="documento && !cargando">
+      <p class="text-xs text-gray-500">
+        Versión {{ documento.version }} · publicada el {{ documento.fechaPublicacion | date: 'dd/MM/yyyy' }}
+      </p>
+
+      <div class="consentimiento-texto mt-3 whitespace-pre-line break-words text-sm leading-relaxed">{{ documento.texto }}</div>
+
+      <h3 class="mt-4 text-sm font-semibold">Para qué se usa</h3>
+      <ul class="mt-1 list-disc pl-5 text-sm">
+        <li *ngFor="let alcance of documento.alcance">{{ nombreAlcance(alcance) }}</li>
+      </ul>
+
+      <h3 class="mt-4 text-sm font-semibold">Datos que se envían al proveedor de IA</h3>
+      <ul class="mt-1 list-disc pl-5 text-sm break-words">
+        <li *ngFor="let dato of documento.datosQueSeEnvian">{{ dato }}</li>
+      </ul>
+
+      <h3 class="mt-4 text-sm font-semibold">Datos que nunca se envían</h3>
+      <ul class="mt-1 list-disc pl-5 text-sm break-words">
+        <li *ngFor="let dato of documento.datosQueNuncaSeEnvian">{{ dato }}</li>
+      </ul>
+
+      <p class="mt-4 text-xs text-gray-500">
+        Puedes revocar tu consentimiento cuando quieras desde tu perfil. Revocarlo no borra los roadmaps ya
+        generados; solo impide nuevos envíos.
+      </p>
+    </ng-container>
+
+    <p *ngIf="error" role="alert" class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 break-words">
+      {{ error }}
+    </p>
+  </mat-dialog-content>
+
+  <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-4 sm:px-6 pb-4 sm:pb-6 pt-3 border-t border-gray-100">
+    <ng-container *ngIf="documento && !cargando; else sinDocumento">
+      <button
+        type="button"
+        class="consentimiento-rechazar min-h-[44px] rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+        [disabled]="enviando"
+        (click)="decidir(false)"
+      >
+        No acepto
+      </button>
+      <button
+        type="button"
+        class="consentimiento-aceptar min-h-[44px] rounded-lg bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-600 disabled:bg-orange-300"
+        [disabled]="enviando"
+        [attr.aria-busy]="enviando"
+        (click)="decidir(true)"
+      >
+        {{ enviando ? 'Guardando...' : 'Acepto' }}
+      </button>
+    </ng-container>
+    <ng-template #sinDocumento>
+      <button
+        type="button"
+        class="min-h-[44px] rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        (click)="cerrar()"
+      >
+        Cerrar
+      </button>
+      <button
+        *ngIf="error && !cargando"
+        type="button"
+        class="min-h-[44px] rounded-lg bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-600"
+        (click)="cargarDocumento()"
+      >
+        Reintentar
+      </button>
+    </ng-template>
+  </div>
+</div>

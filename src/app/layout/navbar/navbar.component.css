@@ -14,6 +14,8 @@
 }
 
 .avatar-button {
+	min-width: 44px;
+	min-height: 44px;
 	padding: 4px;
 	border: none;
 	background: transparent;
@@ -80,4 +82,10 @@
 	clip: rect(0, 0, 0, 0);
 	white-space: nowrap;
 	border: 0;
+}
+
+/* Miniatura de la foto de perfil (RF-01) en lugar de la inicial */
+.avatar-foto {
+	object-fit: cover;
+	background: #fff6eb;
 }

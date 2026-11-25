@@ -54,6 +54,15 @@
 						{{ emprendimiento.nombreComercial }}
 					</h1>
 
+					<!-- Foto de la persona emprendedora (RF-01). Solo viene si está PUBLICADO y tiene foto -->
+					<div *ngIf="emprendimiento.fotoEmprendedorMiniaturaUrl || emprendimiento.fotoEmprendedorUrl as foto"
+						class="emprendedor-publico flex items-center gap-3 min-w-0">
+						<img [src]="foto" alt="Foto de la persona emprendedora"
+							class="emprendedor-foto h-12 w-12 shrink-0 rounded-full object-cover border-2 border-orange-200"
+							(error)="onFotoEmprendedorError()" />
+						<p class="text-sm text-gray-700">Persona emprendedora</p>
+					</div>
+
 					<!-- Fecha / Ubicación -->
 					<div class="flex flex-wrap gap-6">
 

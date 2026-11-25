@@ -1,167 +1,126 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
+import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
-import { MatCardModule } from '@angular/material/card';
 import { AuthService } from '../../../auth/auth.service';
-import { EditarPerfilComponent, EditarPerfilData } from '../editar-perfil/editar-perfil.component';
-import { MatDialog } from '@angular/material/dialog';
-import { MensajeConfirmacionComponent } from '../../../shared/components/mensaje-confirmacion/mensaje-confirmacion.component';
+import { PerfilService } from '../../../../core/services/perfil.service';
+import { PerfilUsuario } from '../../../../core/types/perfil.types';
+import { leerErrorApi, mensajeErrorInesperado } from '../../../../core/utils/api-error.util';
+import { EditarPerfilComponent, textoAntiguedad } from '../editar-perfil/editar-perfil.component';
+import { ConsentimientoIaSeccionComponent } from '../../../../shared/components/consentimiento-ia-seccion/consentimiento-ia-seccion.component';
 
-interface InformacionPersonal {
-  nombre: string;
-  email: string;
-  telefono: string;
-  fechaNacimiento: string;
-  fechaRegistro: string;
-  direccion: string;
-  avatarUrl?: string;
-  genero?: string;
-}
-
+/**
+ * Pestaña "Mi Perfil" (RF-01, RF-02, RF-03, RF-38): resumen del perfil con foto y atributos del
+ * emprendedor, edición en la misma vista y consentimiento de IA.
+ *
+ * Usa el AuthService raíz (antes tenía `providers: [AuthService]`, que creaba otra instancia cuyo
+ * estado de sesión no veían la barra ni el aviso de sesión).
+ */
 @Component({
   selector: 'app-seccion-personal',
   standalone: true,
-  imports: [
-    CommonModule,
-    MatButtonModule,
-    MatIconModule,
-    MatCardModule,
-    EditarPerfilComponent,
-  ],
-  providers: [AuthService],
-  templateUrl: './seccion-personal.component.html',
-  styles: []
+  imports: [CommonModule, MatIconModule, EditarPerfilComponent, ConsentimientoIaSeccionComponent],
+  templateUrl: './seccion-personal.component.html'
 })
 export class SeccionPersonalComponent implements OnInit {
-  informacionPersonal: InformacionPersonal = {
-    nombre: '',
-    email: '',
-    telefono: '',
-    fechaNacimiento: '',
-    fechaRegistro: '',
-    direccion: ''
-  };
-
-  showEditarPerfil = false;
-  formData: EditarPerfilData = {
-    nombre: '',
-    apellido: '',
-    genero: '',
-    correo: '',
-    fechaNacimiento: '',
-  };
-
-  loading = false;
+  perfil: PerfilUsuario | null = null;
+  cargando = false;
+  error: string | null = null;
+  editando = false;
+  aviso: string | null = null;
+  private fotoRefrescada = false;
 
   constructor(
     private authService: AuthService,
-    private dialog: MatDialog
+    private perfilService: PerfilService,
+    @Inject(PLATFORM_ID) private platformId: object
   ) {}
 
-  ngOnInit(): void {
-    const perfil = this.authService.getPerfilLocal();
+  get esEmprendedor(): boolean {
+    return this.perfil?.nombreRol === 'EMPRENDEDOR';
+  }
 
-    if (perfil) {
-      this.informacionPersonal = {
-        nombre: `${perfil.nombre ?? ''} ${perfil.apellido ?? ''}`.trim(),
-        email: perfil.correo ?? perfil.correoUees ?? '',
-        telefono: perfil.telefono ?? '',
-        fechaNacimiento: this.formatDateWithoutTime(perfil.fechaNacimiento),
-        fechaRegistro: this.formatDateWithoutTime(perfil.fechaRegistro),
-        direccion: perfil.direccion ?? '',
-        avatarUrl: perfil.avatarUrl ?? undefined,
-        genero: perfil.genero ?? '',
-      };
-    } else {
-      this.informacionPersonal = {
-        nombre: 'Usuario',
-        email: '',
-        telefono: '',
-        fechaNacimiento: '',
-        fechaRegistro: '',
-        direccion: ''
-      };
+  get nombreCompleto(): string {
+    return `${this.perfil?.nombre ?? ''} ${this.perfil?.apellido ?? ''}`.trim() || 'Usuario';
+  }
+
+  get inicial(): string {
+    return this.nombreCompleto.charAt(0).toUpperCase();
+  }
+
+  get ubicacion(): string {
+    const u = this.perfil?.perfilEmprendedor?.ubicacion;
+    return u ? `${u.ciudad}, ${u.provincia}` : 'Sin registrar';
+  }
+
+  textoAntiguedad(meses: number | null | undefined): string {
+    return textoAntiguedad(meses);
+  }
+
+  /** Fecha AAAA-MM-DD... a dd/MM/AAAA sin pasar por la zona horaria */
+  fecha(valor: string | null | undefined): string {
+    if (!valor || !/^\d{4}-\d{2}-\d{2}/.test(valor)) {
+      return 'Sin registrar';
+    }
+    const [anio, mes, dia] = valor.slice(0, 10).split('-');
+    return `${dia}/${mes}/${anio}`;
+  }
+
+  ngOnInit(): void {
+    // Mientras llega el perfil completo se muestra el guardado en el navegador
+    const local = this.authService.getPerfilLocal();
+    if (local) {
+      this.perfil = { perfilEmprendedor: null, fotoUrl: null, fotoMiniaturaUrl: null, fotoActualizada: null, fotoUrlExpiraEn: null, ...local };
+    }
+    if (isPlatformBrowser(this.platformId)) {
+      this.cargarPerfil();
     }
   }
 
-  private formatDateWithoutTime(dateValue: string | Date | null | undefined): string {
-    if (!dateValue) return '';
-
-    const date = typeof dateValue === 'string' ? new Date(dateValue) : dateValue;
-    if (isNaN(date.getTime())) return '';
-
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-
-    return `${day}/${month}/${year}`;
-  }
-
-  editarPerfil(): void {
-    const perfil = this.authService.getPerfilLocal() || {};
-    this.formData = {
-      nombre: perfil.nombre ?? '',
-      apellido: perfil.apellido ?? '',
-      genero: perfil.genero ?? '',
-      correo: this.informacionPersonal.email,
-      // Guardamos fechaNacimiento como ISO, si viene con hora ya debería estarlo
-      fechaNacimiento: perfil.fechaNacimiento ?? '',
-    };
-    this.showEditarPerfil = true;
-  }
-
-  onGuardarPerfil(data: EditarPerfilData): void {
-    const nombreCompleto = `${data.nombre} ${data.apellido}`.trim();
-
-    this.informacionPersonal = {
-      ...this.informacionPersonal,
-      nombre: nombreCompleto,
-      email: data.correo,
-      fechaNacimiento: this.formatDateWithoutTime(data.fechaNacimiento),
-      genero: data.genero,
-    };
-
-    this.loading = true;
-    this.authService.editarPerfil({
-      nombre: data.nombre,
-      apellido: data.apellido,
-      genero: data.genero,
-      correo: data.correo,
-      fechaNacimiento: data.fechaNacimiento,
-    }).then((observable) => {
-      observable.subscribe({
-        next: () => {
-          this.loading = false;
-          this.showEditarPerfil = false;
-          this.dialog.open(MensajeConfirmacionComponent, {
-            width: '420px',
-            data: {
-              subject: 'Perfil',
-              title: 'Perfil actualizado',
-              subtitle: 'Tus datos personales han sido actualizados correctamente.',
-              type: 'success'
-            }
-          });
-        },
-        error: () => {
-          this.loading = false;
-          this.showEditarPerfil = false;
-          this.dialog.open(MensajeConfirmacionComponent, {
-            width: '420px',
-            data: {
-              subject: 'Perfil',
-              title: 'Error al actualizar',
-              subtitle: 'No se pudo actualizar tu perfil. Por favor, inténtalo nuevamente.',
-              type: 'error'
-            }
-          });
-        }
-      });
+  cargarPerfil(): void {
+    this.cargando = true;
+    this.error = null;
+    this.perfilService.obtenerPerfil().subscribe({
+      next: (perfil) => {
+        this.perfil = perfil;
+        this.fotoRefrescada = false;
+        this.cargando = false;
+      },
+      error: (err) => {
+        this.cargando = false;
+        const error = leerErrorApi(err);
+        this.error =
+          error.status === 0 || error.status >= 500
+            ? mensajeErrorInesperado(error)
+            : error.message ?? 'No se pudo cargar tu perfil.';
+      }
     });
   }
 
+  editarPerfil(): void {
+    this.aviso = null;
+    this.editando = true;
+  }
+
+  onGuardado(perfil: PerfilUsuario): void {
+    this.perfil = perfil;
+    this.fotoRefrescada = false;
+    this.editando = false;
+    this.aviso = 'Tu perfil se actualizó correctamente.';
+  }
+
   onCancelarEdicion(): void {
-    this.showEditarPerfil = false;
+    this.editando = false;
+  }
+
+  /** La URL firmada de la foto venció (403): se piden URLs nuevas una vez */
+  alFallarFoto(): void {
+    if (this.fotoRefrescada || !this.perfil) {
+      return;
+    }
+    this.fotoRefrescada = true;
+    this.perfilService.obtenerFoto().subscribe({
+      next: (foto) => this.perfil && (this.perfil = { ...this.perfil, ...foto }),
+      error: () => this.perfil && (this.perfil = { ...this.perfil, fotoUrl: null })
+    });
   }
 }

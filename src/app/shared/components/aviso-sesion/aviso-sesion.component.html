@@ -1,0 +1,52 @@
+<!--
+  Aviso de sesión por vencer (RF-39): no bloquea la pantalla ni toma el foco. La región viva queda
+  siempre en el DOM para que los lectores de pantalla anuncien el aviso cuando aparece.
+-->
+<div
+  role="status"
+  aria-live="polite"
+  class="fixed inset-x-0 bottom-0 z-[1100] flex justify-center px-3 pb-3 sm:px-4 sm:pb-4 pointer-events-none"
+>
+  <section
+    *ngIf="visible"
+    aria-labelledby="aviso-sesion-titulo"
+    class="aviso-sesion pointer-events-auto w-full max-w-md min-w-0 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 shadow-lg break-words"
+  >
+    <div class="flex items-start gap-2">
+      <mat-icon class="shrink-0 !text-xl !w-5 !h-5 text-amber-600" aria-hidden="true">schedule</mat-icon>
+      <div class="min-w-0 flex-1">
+        <h2 id="aviso-sesion-titulo" class="font-semibold text-base text-amber-900">
+          Tu sesión está por vencer
+        </h2>
+        <p class="mt-1">
+          Se cerrará en {{ textoRestante }}.
+          <ng-container *ngIf="!puedeRenovar && !mensajeNoRenovable">
+            Guarda tus cambios; después tendrás que iniciar sesión otra vez.
+          </ng-container>
+        </p>
+        <p *ngIf="mensajeNoRenovable" class="aviso-sesion-no-renovable mt-1">{{ mensajeNoRenovable }}</p>
+        <p *ngIf="errorRenovacion" class="mt-2 text-red-700">{{ errorRenovacion }}</p>
+      </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap justify-end gap-2">
+      <button
+        type="button"
+        class="aviso-sesion-descartar min-h-[44px] min-w-[44px] rounded-lg px-4 font-medium text-amber-900 hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+        (click)="descartar()"
+      >
+        Entendido
+      </button>
+      <button
+        *ngIf="puedeRenovar"
+        type="button"
+        class="aviso-sesion-renovar min-h-[44px] min-w-[44px] rounded-lg bg-orange-500 px-4 font-medium text-white hover:bg-orange-600 disabled:bg-orange-300 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+        [disabled]="renovando"
+        [attr.aria-busy]="renovando"
+        (click)="seguirConectado()"
+      >
+        {{ renovando ? 'Extendiendo...' : 'Seguir conectado' }}
+      </button>
+    </div>
+  </section>
+</div>

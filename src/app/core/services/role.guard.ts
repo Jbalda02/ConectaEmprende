@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { CanActivate, ActivatedRouteSnapshot, RouterStateSnapshot, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../modules/auth/auth.service';
+import { SesionService } from './sesion.service';
 
 @Injectable({
   providedIn: 'root'
@@ -9,7 +10,8 @@ import { AuthService } from '../../modules/auth/auth.service';
 export class RoleGuard implements CanActivate {
   constructor(
     private router: Router,
-    private authService: AuthService
+    private authService: AuthService,
+    private sesionService: SesionService
   ) {}
 
   canActivate(
@@ -23,6 +25,13 @@ export class RoleGuard implements CanActivate {
     // Si no hay roles especificados, permitir el acceso
     if (!allowedRoles || allowedRoles.length === 0) {
       return true;
+    }
+
+    // Token vencido (RF-39): limpiar la sesión local e ir al login con el mensaje
+    if (this.authService.getToken() && this.authService.isTokenExpired()) {
+      this.authService.logout();
+      this.sesionService.irAlLoginPorVencimiento();
+      return false;
     }
 
     // Obtener el perfil local del usuario

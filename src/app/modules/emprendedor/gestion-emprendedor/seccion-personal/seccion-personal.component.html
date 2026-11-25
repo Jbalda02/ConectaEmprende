@@ -1,83 +1,102 @@
-<div class="max-w-6xl mx-auto px-4 sm:px-6">
-
-  <mat-card-header class="!p-4 sm:!p-6 !pb-4 !flex !flex-col sm:!flex-row !items-start sm:!items-center !justify-between !gap-3 sm:!gap-4">
-    <mat-card-title class="!text-xl sm:!text-2xl !font-bold !text-gray-800 !m-0">
-      Información Personal
-    </mat-card-title>
-    <button
-      mat-raised-button
-      class="w-full sm:w-auto !bg-orange-500 hover:!bg-orange-600 !text-white !font-semibold !px-4 sm:!px-6 !py-2 !rounded-lg !shadow-md hover:!shadow-lg transition-all duration-300 hover:scale-105 flex items-center justify-center gap-2"
+<div class="max-w-6xl mx-auto px-0 sm:px-6 space-y-6 min-w-0">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <h2 class="text-xl sm:text-2xl font-bold text-gray-800">
+      {{ editando ? 'Editar perfil' : 'Información personal' }}
+    </h2>
+    <button *ngIf="!editando && perfil" type="button"
+      class="perfil-editar w-full sm:w-auto min-h-[44px] bg-orange-500 hover:bg-orange-600 text-white font-semibold px-6 rounded-lg shadow-md flex items-center justify-center gap-2"
       (click)="editarPerfil()">
-      <mat-icon>edit</mat-icon>
+      <mat-icon aria-hidden="true">edit</mat-icon>
       <span>Editar perfil</span>
     </button>
-  </mat-card-header>
-
-  <mat-card-content class="!p-4 sm:!p-6 !pt-2">
-    <div class="space-y-4 sm:space-y-5">
-
-      <!-- Nombre -->
-      <div class="pb-4 sm:pb-5 border-b border-gray-200">
-        <div class="text-xs sm:text-sm font-semibold text-gray-600 mb-1">Nombre:</div>
-        <div class="text-sm sm:text-base text-gray-900 break-words">{{ informacionPersonal.nombre }}</div>
-      </div>
-
-      <!-- Email -->
-      <div class="pb-4 sm:pb-5 border-b border-gray-200">
-        <div class="text-xs sm:text-sm font-semibold text-gray-600 mb-1">Email:</div>
-        <div class="text-sm sm:text-base text-gray-900 break-all">{{ informacionPersonal.email }}</div>
-      </div>
-
-      <!-- Fecha de Nacimiento -->
-      <div class="pb-4 sm:pb-5 border-b border-gray-200">
-        <div class="text-xs sm:text-sm font-semibold text-gray-600 mb-1">Fecha de nacimiento:</div>
-        <div class="text-sm sm:text-base text-gray-900">{{ informacionPersonal.fechaNacimiento }}</div>
-      </div>
-
-      <!-- Fecha de Registro -->
-      <div class="pb-4 sm:pb-5 border-b border-gray-200">
-        <div class="text-xs sm:text-sm font-semibold text-gray-600 mb-1">Fecha de registro:</div>
-        <div class="text-sm sm:text-base text-gray-900">{{ informacionPersonal.fechaRegistro }}</div>
-      </div>
-
-    </div>
-  </mat-card-content>
-
-</div>
-
-<!-- Modal editar perfil -->
-<div
-  *ngIf="showEditarPerfil"
-  class="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4"
->
-  <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full sm:max-w-xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 relative animate-slideUp sm:animate-none">
-    <button
-      type="button"
-      class="absolute top-3 right-3 w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
-      (click)="onCancelarEdicion()"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-      </svg>
-    </button>
-
-    <h3 class="text-base sm:text-lg font-semibold text-gray-800 mb-4 pr-8">
-      Editar perfil
-    </h3>
-
-    <app-editar-perfil
-      [data]="formData"
-      (save)="onGuardarPerfil($event)"
-      (cancel)="onCancelarEdicion()"
-    ></app-editar-perfil>
-
-    <!-- Overlay loading -->
-    <div *ngIf="loading" class="absolute inset-0 bg-white/80 flex flex-col items-center justify-center z-50 rounded-t-2xl sm:rounded-2xl">
-      <svg class="animate-spin h-10 w-10 text-orange-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-      </svg>
-      <span class="text-gray-500 text-sm">Procesando edicion...</span>
-    </div>
   </div>
+
+  <p *ngIf="aviso" role="status"
+    class="perfil-aviso rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800 break-words">
+    {{ aviso }}
+  </p>
+
+  <p *ngIf="cargando && !perfil" role="status" class="text-sm text-gray-600">Cargando tu perfil...</p>
+
+  <div *ngIf="error" role="alert"
+    class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 break-words">
+    <span class="flex-1">{{ error }}</span>
+    <button type="button" class="min-h-[44px] rounded-lg border border-red-300 px-4 font-medium hover:bg-red-100" (click)="cargarPerfil()">
+      Reintentar
+    </button>
+  </div>
+
+  <!-- Edición en la misma vista (RF-03) -->
+  <div *ngIf="editando && perfil" class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+    <app-editar-perfil [perfil]="perfil" (guardado)="onGuardado($event)" (cancelar)="onCancelarEdicion()"></app-editar-perfil>
+  </div>
+
+  <!-- Resumen -->
+  <ng-container *ngIf="!editando && perfil">
+    <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
+        <div class="h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-full border-2 border-orange-200 bg-orange-50 flex items-center justify-center">
+          <img *ngIf="perfil.fotoUrl as src; else sinFoto" [src]="src" alt="Foto de perfil"
+            class="perfil-foto h-full w-full object-cover" (error)="alFallarFoto()" />
+          <ng-template #sinFoto>
+            <span class="text-4xl font-bold text-orange-500" aria-hidden="true">{{ inicial }}</span>
+          </ng-template>
+        </div>
+
+        <dl class="grid w-full min-w-0 grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+          <div class="min-w-0">
+            <dt class="font-semibold text-gray-600">Nombre</dt>
+            <dd class="text-gray-900 break-words">{{ nombreCompleto }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="font-semibold text-gray-600">Correo</dt>
+            <dd class="text-gray-900 break-all">{{ perfil.correo }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="font-semibold text-gray-600">Fecha de nacimiento</dt>
+            <dd class="text-gray-900">{{ fecha(perfil.fechaNacimiento) }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="font-semibold text-gray-600">Fecha de registro</dt>
+            <dd class="text-gray-900">{{ fecha(perfil.fechaRegistro) }}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <div *ngIf="esEmprendedor" class="perfil-emprendedor rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+      <h3 class="text-base sm:text-lg font-semibold text-gray-800">Tu emprendimiento</h3>
+      <dl class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+        <div class="min-w-0">
+          <dt class="font-semibold text-gray-600">Sector o industria</dt>
+          <dd class="text-gray-900 break-words">{{ perfil.perfilEmprendedor?.sector?.nombre || 'Sin registrar' }}</dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="font-semibold text-gray-600">Etapa</dt>
+          <dd class="text-gray-900 break-words">{{ perfil.perfilEmprendedor?.etapa?.nombre || 'Sin registrar' }}</dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="font-semibold text-gray-600">Objetivo a corto plazo</dt>
+          <dd class="text-gray-900 break-words">{{ perfil.perfilEmprendedor?.objetivo?.nombre || 'Sin registrar' }}</dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="font-semibold text-gray-600">Antigüedad</dt>
+          <dd class="text-gray-900">{{ textoAntiguedad(perfil.perfilEmprendedor?.antiguedadMeses) }}</dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="font-semibold text-gray-600">Tamaño del equipo</dt>
+          <dd class="text-gray-900">
+            {{ perfil.perfilEmprendedor?.tamanoEquipo ? perfil.perfilEmprendedor?.tamanoEquipo + (perfil.perfilEmprendedor?.tamanoEquipo === 1 ? ' persona' : ' personas') : 'Sin registrar' }}
+          </dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="font-semibold text-gray-600">Ubicación de operación</dt>
+          <dd class="text-gray-900 break-words">{{ ubicacion }}</dd>
+        </div>
+      </dl>
+    </div>
+  </ng-container>
+
+  <!-- Consentimiento de IA (RF-38): revocar desde el perfil -->
+  <app-consentimiento-ia-seccion *ngIf="esEmprendedor && !editando"></app-consentimiento-ia-seccion>
 </div>

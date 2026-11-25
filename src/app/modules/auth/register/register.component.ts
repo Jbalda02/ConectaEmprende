@@ -16,6 +16,12 @@ import { LocationService, ProvinciaDto, CiudadDto } from '../../../core/services
 import { MatDialog } from '@angular/material/dialog';
 import { MensajeConfirmacionComponent } from '../../shared/components/mensaje-confirmacion/mensaje-confirmacion.component';
 import { TipoEmprendimiento } from '../auth.types';
+import {
+  CONTRASENA_BYTES_MAXIMOS,
+  CONTRASENA_LONGITUD_MINIMA,
+  politicaContrasenaValidator
+} from '../../../core/utils/politica-contrasena';
+import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
 
 export const MY_DATE_FORMATS = {
   parse: { dateInput: 'DD/MM/YYYY' },
@@ -90,7 +96,8 @@ export class RegisterComponent {
       correoUees: ['', [Validators.required, Validators.email]],
       fechaNacimiento: ['', Validators.required],
       genero: ['', Validators.required],
-      contrasena: ['', [Validators.required, Validators.minLength(6)]],
+      // Misma política que el backend: 8 caracteres, una letra, un número y hasta 72 bytes (UTF-8)
+      contrasena: ['', [Validators.required, politicaContrasenaValidator()]],
     });
 
     this.secondFormGroup = this._formBuilder.group({
@@ -229,6 +236,30 @@ export class RegisterComponent {
     });
   }
 
+  /** Mensaje del campo contraseña según la política (o el del servidor) */
+  get mensajeErrorContrasena(): string {
+    const control = this.firstFormGroup.get('contrasena');
+    if (control?.hasError('servidor')) {
+      return control.getError('servidor');
+    }
+    if (control?.hasError('required')) {
+      return 'La contraseña es obligatoria';
+    }
+    if (control?.hasError('contrasenaLarga')) {
+      return `La contraseña es demasiado larga. Puede tener hasta ${CONTRASENA_BYTES_MAXIMOS} caracteres sin tildes; las letras con tilde y la ñ cuentan como 2 y los emojis como 4`;
+    }
+    return `Al menos ${CONTRASENA_LONGITUD_MINIMA} caracteres, con al menos una letra y un número`;
+  }
+
+  /** Mensaje del registro fallido: el `message` del backend solo si sigue el formato estándar */
+  mensajeErrorRegistro(err: unknown): string {
+    const error = leerErrorApi(err);
+    if (error.status === 0 || error.status >= 500) {
+      return mensajeErrorInesperado(error);
+    }
+    return error.message ?? 'No se pudo completar el registro. Revisa los datos e inténtalo de nuevo.';
+  }
+
   shouldShowError(formGroup: FormGroup, controlName: string): boolean {
     const control = formGroup.get(controlName);
     return !!(control && control.invalid && (control.touched || formGroup.valid));
@@ -317,7 +348,13 @@ export class RegisterComponent {
         },
         error: (error) => {
           this.isLoading = false;
-          const errorMessage = error.error?.message || error.message || 'Error desconocido';
+          const errorMessage = this.mensajeErrorRegistro(error);
+          if (leerErrorApi(error).codigo === 'CONTRASENA_DEBIL') {
+            // El backend aplica la misma política: se marca el campo para corregirlo en el paso 1
+            const control = this.firstFormGroup.get('contrasena');
+            control?.setErrors({ ...(control.errors ?? {}), servidor: errorMessage });
+            control?.markAsTouched();
+          }
           this.dialog.open(MensajeConfirmacionComponent, {
             width: '420px',
             data: {

@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { HttpClientModule } from '@angular/common/http';
 import { NavbarAdminComponent } from '../../../layout/navbar-admin/navbar-admin.component';
 import { AuthService } from '../../auth/auth.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
@@ -20,8 +19,8 @@ import { catchError } from 'rxjs/operators';
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, NavbarAdminComponent, FormsModule, HttpClientModule],
-  providers: [DashboardService],
+  // Sin HttpClientModule ni providers propios: DashboardService usa el HttpClient raíz con authInterceptor
+  imports: [CommonModule, RouterLink, NavbarAdminComponent, FormsModule],
   templateUrl: './admin-dashboard.component.html',
   styleUrls: ['./admin-dashboard.component.css']
 })

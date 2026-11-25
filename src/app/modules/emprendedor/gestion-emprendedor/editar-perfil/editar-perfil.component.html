@@ -1,72 +1,166 @@
-<div class="space-y-6">
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="editar-perfil space-y-6 min-w-0">
+  <!-- Foto (RF-01) -->
+  <section aria-labelledby="perfil-foto-titulo" class="rounded-xl border border-gray-200 p-4">
+    <h4 id="perfil-foto-titulo" class="sr-only">Foto de perfil</h4>
+    <app-selector-foto-perfil
+      [fotoUrl]="fotoUrl"
+      [nombre]="nombreCompleto"
+      [deshabilitado]="guardando"
+      [errorServidor]="errorFoto"
+      (cambio)="alCambiarFoto($event)"
+      (errorImagen)="alFallarFoto()"
+    ></app-selector-foto-perfil>
+  </section>
+
+  <!-- Datos personales -->
+  <section aria-labelledby="perfil-datos-titulo" class="space-y-4">
+    <h4 id="perfil-datos-titulo" class="text-base font-semibold text-gray-800">Datos personales</h4>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="min-w-0">
+        <label for="perfil-nombre" class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+        <input id="perfil-nombre" type="text" formControlName="nombre" autocomplete="given-name" maxlength="100"
+          class="campo" [class.campo-invalido]="invalido('nombre')" [attr.aria-invalid]="invalido('nombre')"
+          aria-describedby="perfil-nombre-error" />
+        <p id="perfil-nombre-error" *ngIf="mensaje('nombre') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-apellido" class="block text-sm font-medium text-gray-700 mb-1">Apellido</label>
+        <input id="perfil-apellido" type="text" formControlName="apellido" autocomplete="family-name" maxlength="100"
+          class="campo" [class.campo-invalido]="invalido('apellido')" [attr.aria-invalid]="invalido('apellido')"
+          aria-describedby="perfil-apellido-error" />
+        <p id="perfil-apellido-error" *ngIf="mensaje('apellido') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-genero" class="block text-sm font-medium text-gray-700 mb-1">Género</label>
+        <select id="perfil-genero" formControlName="genero" class="campo bg-white"
+          [class.campo-invalido]="invalido('genero')" [attr.aria-invalid]="invalido('genero')"
+          aria-describedby="perfil-genero-error">
+          <option value="">Selecciona una opción</option>
+          <option value="Masculino">Masculino</option>
+          <option value="Femenino">Femenino</option>
+        </select>
+        <p id="perfil-genero-error" *ngIf="mensaje('genero') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-correo" class="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
+        <input id="perfil-correo" type="email" formControlName="correo" autocomplete="email" maxlength="254"
+          autocapitalize="off" spellcheck="false"
+          class="campo" [class.campo-invalido]="invalido('correo')" [attr.aria-invalid]="invalido('correo')"
+          aria-describedby="perfil-correo-error" />
+        <p id="perfil-correo-error" *ngIf="mensaje('correo') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-nacimiento" class="block text-sm font-medium text-gray-700 mb-1">Fecha de nacimiento</label>
+        <input id="perfil-nacimiento" type="date" formControlName="fechaNacimiento" [min]="fechaMinima" [max]="hoy"
+          class="campo" [class.campo-invalido]="invalido('fechaNacimiento')"
+          [attr.aria-invalid]="invalido('fechaNacimiento')" aria-describedby="perfil-nacimiento-error" />
+        <p id="perfil-nacimiento-error" *ngIf="mensaje('fechaNacimiento') as m" class="error-campo">{{ m }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Atributos del emprendedor (RF-02) -->
+  <section *ngIf="esEmprendedor" aria-labelledby="perfil-emprendedor-titulo" class="space-y-4">
     <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
-      <input
-        type="text"
-        class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-        [(ngModel)]="data.nombre"
-      />
+      <h4 id="perfil-emprendedor-titulo" class="text-base font-semibold text-gray-800">Tu emprendimiento</h4>
+      <p class="text-xs text-gray-500">Estos datos personalizan las recomendaciones de la plataforma. Todos son opcionales.</p>
     </div>
 
-    <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Apellido</label>
-      <input
-        type="text"
-        class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-        [(ngModel)]="data.apellido"
-      />
+    <p *ngIf="errorCatalogos" role="alert" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 break-words">
+      {{ errorCatalogos }}
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="min-w-0">
+        <label for="perfil-sector" class="block text-sm font-medium text-gray-700 mb-1">Sector o industria</label>
+        <select id="perfil-sector" formControlName="sectorId" class="campo bg-white"
+          [class.campo-invalido]="invalido('sectorId')" [attr.aria-invalid]="invalido('sectorId')"
+          aria-describedby="perfil-sector-error">
+          <option [ngValue]="null">Sin seleccionar</option>
+          <option *ngFor="let o of opcionesSector" [ngValue]="o.id">{{ o.nombre }}</option>
+        </select>
+        <p id="perfil-sector-error" *ngIf="mensaje('sectorId') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-etapa" class="block text-sm font-medium text-gray-700 mb-1">Etapa del emprendimiento</label>
+        <select id="perfil-etapa" formControlName="etapaId" class="campo bg-white"
+          [class.campo-invalido]="invalido('etapaId')" [attr.aria-invalid]="invalido('etapaId')"
+          aria-describedby="perfil-etapa-error">
+          <option [ngValue]="null">Sin seleccionar</option>
+          <option *ngFor="let o of opcionesEtapa" [ngValue]="o.id">{{ o.nombre }}</option>
+        </select>
+        <p id="perfil-etapa-error" *ngIf="mensaje('etapaId') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0 md:col-span-2">
+        <label for="perfil-objetivo" class="block text-sm font-medium text-gray-700 mb-1">Objetivo principal a corto plazo</label>
+        <select id="perfil-objetivo" formControlName="objetivoId" class="campo bg-white"
+          [class.campo-invalido]="invalido('objetivoId')" [attr.aria-invalid]="invalido('objetivoId')"
+          aria-describedby="perfil-objetivo-error">
+          <option [ngValue]="null">Sin seleccionar</option>
+          <option *ngFor="let o of opcionesObjetivo" [ngValue]="o.id">{{ o.nombre }}</option>
+        </select>
+        <p id="perfil-objetivo-error" *ngIf="mensaje('objetivoId') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-inicio" class="block text-sm font-medium text-gray-700 mb-1">Inicio de actividades (mes y año)</label>
+        <input id="perfil-inicio" type="month" formControlName="fechaInicioActividades" [min]="mesMinimo" [max]="mesActual"
+          placeholder="AAAA-MM"
+          class="campo" [class.campo-invalido]="invalido('fechaInicioActividades')"
+          [attr.aria-invalid]="invalido('fechaInicioActividades')" aria-describedby="perfil-inicio-ayuda perfil-inicio-error" />
+        <p id="perfil-inicio-ayuda" class="mt-1 text-xs text-gray-500">Antigüedad registrada: {{ textoAntiguedad(antiguedadMeses) }}</p>
+        <p id="perfil-inicio-error" *ngIf="mensaje('fechaInicioActividades') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-equipo" class="block text-sm font-medium text-gray-700 mb-1">Tamaño del equipo (incluyéndote)</label>
+        <input id="perfil-equipo" type="number" inputmode="numeric" min="1" max="1000" step="1" formControlName="tamanoEquipo"
+          class="campo" [class.campo-invalido]="invalido('tamanoEquipo')"
+          [attr.aria-invalid]="invalido('tamanoEquipo')" aria-describedby="perfil-equipo-error" />
+        <p id="perfil-equipo-error" *ngIf="mensaje('tamanoEquipo') as m" class="error-campo">{{ m }}</p>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-provincia" class="block text-sm font-medium text-gray-700 mb-1">Provincia de operación</label>
+        <select id="perfil-provincia" formControlName="provinciaId" class="campo bg-white">
+          <option [ngValue]="null">Sin seleccionar</option>
+          <option *ngFor="let p of provincias" [ngValue]="p.id">{{ p.nombre }}</option>
+        </select>
+      </div>
+
+      <div class="min-w-0">
+        <label for="perfil-ciudad" class="block text-sm font-medium text-gray-700 mb-1">Ciudad de operación</label>
+        <select id="perfil-ciudad" formControlName="ciudadId" class="campo bg-white"
+          [class.campo-invalido]="invalido('ciudadId')" [attr.aria-invalid]="invalido('ciudadId')"
+          aria-describedby="perfil-ciudad-error">
+          <option [ngValue]="null">{{ form.controls.provinciaId.value === null ? 'Elige primero la provincia' : 'Sin seleccionar' }}</option>
+          <option *ngFor="let c of ciudades" [ngValue]="c.id">{{ c.nombreCiudad }}</option>
+        </select>
+        <p id="perfil-ciudad-error" *ngIf="mensaje('ciudadId') as m" class="error-campo">{{ m }}</p>
+      </div>
     </div>
+  </section>
+
+  <div *ngIf="errorGeneral" role="alert"
+    class="editar-perfil-error rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 break-words">
+    {{ errorGeneral }}
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-    <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Género</label>
-      <select
-        class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white"
-        [(ngModel)]="data.genero"
-      >
-        <option value="">Selecciona una opción</option>
-        <option value="Masculino">Masculino</option>
-        <option value="Femenino">Femenino</option>
-        <option value="Otro">Otro</option>
-      </select>
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
-      <input
-        type="email"
-        class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-        [(ngModel)]="data.correo"
-      />
-    </div>
-  </div>
-
-  <div>
-    <label class="block text-sm font-medium text-gray-700 mb-1">Fecha de nacimiento</label>
-    <input
-      type="date"
-      class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-      [ngModel]="fechaNacimientoDate"
-      (ngModelChange)="onFechaNacimientoChange($event)"
-    />
-  </div>
-
-  <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
-    <button
-      type="button"
-      class="px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50"
-      (click)="onCancel()"
-    >
+  <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-gray-100">
+    <button type="button" class="editar-perfil-cancelar min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+      [disabled]="guardando" (click)="cancelar.emit()">
       Cancelar
     </button>
-    <button
-      type="button"
-      class="px-5 py-2 rounded-lg bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600"
-      (click)="onSave()"
-    >
-      Guardar cambios
+    <button type="submit" class="editar-perfil-guardar min-h-[44px] px-5 rounded-lg bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 disabled:bg-orange-300"
+      [disabled]="guardando" [attr.aria-busy]="guardando">
+      {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
     </button>
   </div>
-</div>
+</form>

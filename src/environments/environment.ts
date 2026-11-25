@@ -13,5 +13,10 @@ export const environment  = {
     api_provincia:'/v1/provincia',
     api_ciudades:'/v1/ciudad',
     api_formularios:'/v1/formularios',
+    // Sprint 3: catálogos del perfil de emprendedor (RF-02) y consentimiento de IA (RF-38)
+    api_catalogos: '/v1/catalogos',
+    api_consentimiento_ia: '/v1/consentimiento-ia',
+    // Aviso de sesión por vencer (RF-39): minutos antes del `exp` del JWT en que aparece el aviso
+    sesion_aviso_minutos: 5,
     version: 'development'
 };

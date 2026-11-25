@@ -47,6 +47,11 @@ export class NavbarAdminComponent {
       nombre: 'Blog',
       enlace: '/admin/blog',
       icono: 'blog' as const
+    },
+    {
+      nombre: 'Catálogos',
+      enlace: '/admin/catalogos',
+      icono: 'catalogos' as const
     }
   ];
 

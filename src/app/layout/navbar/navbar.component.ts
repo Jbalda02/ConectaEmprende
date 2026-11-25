@@ -5,6 +5,7 @@ import { RouterModule, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { AuthService } from '../../modules/auth/auth.service';
+import { FotoPerfilService } from '../../core/services/foto-perfil.service';
 import { Subscription } from 'rxjs';
 
 @Component({
@@ -26,9 +27,16 @@ export class NavbarComponent implements OnInit, OnDestroy {
   userRole: string = '';
   avatarInitial: string = 'A';
   avatarMenuOpen = false;
+  /** Miniatura firmada de la foto de perfil (RF-01); null: se muestra la inicial */
+  miniatura: string | null = null;
   private authSubscription!: Subscription;
+  private fotoSubscription?: Subscription;
 
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(
+    private authService: AuthService,
+    private router: Router,
+    private fotoPerfil: FotoPerfilService
+  ) {}
 
   ngOnInit(): void {
     // Suscribirse a los cambios de autenticación
@@ -38,6 +46,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
         // Obtener el rol cuando hay cambios de autenticación
         if (isAuth) {
           this.getUserRole();
+          this.fotoPerfil.asegurarCargada();
         } else {
           this.userRole = '';
         }
@@ -45,6 +54,14 @@ export class NavbarComponent implements OnInit, OnDestroy {
     );
     // Obtener el rol inicial
     this.getUserRole();
+    this.fotoSubscription = this.fotoPerfil.miniatura$.subscribe((url) => (this.miniatura = url));
+  }
+
+  /** La URL firmada venció (403): se piden URLs nuevas una vez; mientras tanto, la inicial */
+  onMiniaturaError(): void {
+    const fallida = this.miniatura;
+    this.miniatura = null;
+    this.fotoPerfil.alFallarImagen(fallida);
   }
 
   getUserRole(): void {
@@ -86,5 +103,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
     if (this.authSubscription) {
       this.authSubscription.unsubscribe();
     }
+    this.fotoSubscription?.unsubscribe();
   }
 }

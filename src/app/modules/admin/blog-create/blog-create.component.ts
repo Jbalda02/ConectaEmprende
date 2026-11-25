@@ -2,7 +2,6 @@ import { Component, OnInit, AfterViewInit, Inject, PLATFORM_ID } from '@angular/
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { HttpClientModule, HttpHeaders } from '@angular/common/http';
 import { NavbarAdminComponent } from '../../../layout/navbar-admin/navbar-admin.component';
 import { BlogService } from '../../../core/services/blog.service';
 import { Tag } from '../../../core/types/blog.types';
@@ -16,7 +15,6 @@ import { MensajeConfirmacionComponent } from '../../shared/components/mensaje-co
     CommonModule,
     FormsModule,
     NavbarAdminComponent,
-    HttpClientModule,
     MatDialogModule
   ],
   templateUrl: './blog-create.component.html',
@@ -200,13 +198,6 @@ export class BlogCreateComponent implements OnInit, AfterViewInit {
         });
         this.loading = false;
       }
-    });
-  }
-
-  private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem('token');
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`
     });
   }
 

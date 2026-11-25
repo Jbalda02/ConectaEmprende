@@ -59,6 +59,19 @@
         Crea una contraseña nueva para tu cuenta. El enlace del correo sirve una sola vez.
       </p>
 
+      <!-- Se llegó desde el correo con una sesión abierta en este navegador -->
+      <div
+        *ngIf="sesionAbierta"
+        role="status"
+        class="aviso-sesion-abierta mb-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 break-words"
+      >
+        <mat-icon class="shrink-0 !text-xl !w-5 !h-5" aria-hidden="true">info</mat-icon>
+        <span>
+          Tienes una sesión abierta en este navegador. Al guardar la nueva contraseña se cerrará aquí y
+          en tus demás dispositivos, y entrarás con la contraseña nueva.
+        </span>
+      </div>
+
       <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-4">
         <!-- Nueva contraseña -->
         <div>

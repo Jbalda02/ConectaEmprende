@@ -11,6 +11,12 @@ import { AuthService } from '../../modules/auth/auth.service';
 export class AuthGuard implements CanActivate {
   /** Rutas públicas de recuperación de contraseña (RF-36) */
   private static readonly RUTAS_RECUPERACION = ['/recuperar-contrasena', '/restablecer-contrasena'];
+  /**
+   * Ruta del enlace del correo. Se deja pasar aunque haya una sesión abierta: redirigir a /inicio
+   * perdería el enlace. La sesión local se cierra recién al restablecer con éxito, que es cuando el
+   * backend invalida todos los JWT anteriores; si el usuario abandona la pantalla, la conserva.
+   */
+  private static readonly RUTA_RESTABLECER = '/restablecer-contrasena';
 
   constructor(
     private router: Router,
@@ -54,9 +60,14 @@ export class AuthGuard implements CanActivate {
       }
     }
 
+    // El enlace del correo se atiende siempre, con o sin sesión abierta
+    if (ruta === AuthGuard.RUTA_RESTABLECER) {
+      return true;
+    }
+
     // Si el usuario está logueado (tiene token válido y perfil)
     if (token && perfil) {
-      // Si intenta acceder a login, register o recuperación de contraseña, redirigir a inicio
+      // Si intenta acceder a login, register o a pedir un enlace de recuperación, redirigir a inicio
       if (ruta === '/login' || ruta === '/register' || esRecuperacion) {
         console.warn('Ya estás logueado. Redirigiendo a inicio.');
         this.router.navigate(['/inicio']);

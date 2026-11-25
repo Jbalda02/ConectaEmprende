@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { Navigation, Router } from '@angular/router';
 
 import { LoginComponent } from './login.component';
 import { PROVEEDORES_PRUEBA } from '../../../../testing/proveedores-prueba';
 import { environment } from '../../../../environments/environment';
 import { MENSAJE_ERROR_SERVIDOR } from '../../../core/utils/api-error.util';
+import { MENSAJE_SESION_EXPIRADA } from '../../../core/types/sesion.types';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
@@ -62,5 +64,29 @@ describe('LoginComponent', () => {
     component.onLogin();
     http.expectNone(urlLogin);
     expect(component.loginForm.touched).toBeTrue();
+  });
+
+  describe('aviso al llegar desde otra pantalla', () => {
+    function crearConEstado(state: Record<string, unknown>): ComponentFixture<LoginComponent> {
+      spyOn(TestBed.inject(Router), 'getCurrentNavigation').and.returnValue({ extras: { state } } as unknown as Navigation);
+      const otro = TestBed.createComponent(LoginComponent);
+      otro.detectChanges();
+      return otro;
+    }
+
+    it('muestra en ámbar el aviso de sesión expirada (RF-39)', () => {
+      const otro = crearConEstado({ aviso: MENSAJE_SESION_EXPIRADA, tipoAviso: 'advertencia' });
+      expect(otro.componentInstance.tipoAviso).toBe('advertencia');
+      const aviso = (otro.nativeElement as HTMLElement).querySelector('.aviso-login') as HTMLElement;
+      expect(aviso.className).toContain('bg-amber-50');
+      expect(aviso.textContent).toContain(MENSAJE_SESION_EXPIRADA);
+    });
+
+    it('sin tipo, el aviso es de éxito (contraseña restablecida)', () => {
+      const otro = crearConEstado({ aviso: 'Tu contraseña se actualizó correctamente.' });
+      expect(otro.componentInstance.tipoAviso).toBe('exito');
+      const aviso = (otro.nativeElement as HTMLElement).querySelector('.aviso-login') as HTMLElement;
+      expect(aviso.className).toContain('bg-green-50');
+    });
   });
 });

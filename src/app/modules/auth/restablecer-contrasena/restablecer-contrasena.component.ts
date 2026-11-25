@@ -1,5 +1,5 @@
-import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AbstractControl,
@@ -19,6 +19,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RecuperacionContrasenaService } from '../../../core/services/recuperacion-contrasena.service';
+import { AuthService } from '../auth.service';
 import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
 import {
   CONTRASENA_BYTES_MAXIMOS,
@@ -63,6 +64,19 @@ const AVISOS_ENLACE: Record<EstadoEnlace, AvisoEnlace> = {
 
 const MENSAJE_EXITO = 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.';
 
+/**
+ * Copia del token en sessionStorage para que recargar la página no muestre "enlace incompleto"
+ * (el token ya se quitó de la URL). Solo vive en esta pestaña, se borra al usarlo, al saber que ya
+ * no sirve o al salir de la pantalla, y se descarta pasados 30 minutos (la vigencia del enlace).
+ */
+export const CLAVE_TOKEN_RESTABLECER = 'restablecer-contrasena.token';
+const VIGENCIA_TOKEN_MS = 30 * 60 * 1000;
+
+interface TokenGuardado {
+  token: string;
+  guardadoEn: number;
+}
+
 /** La confirmación debe coincidir con la contraseña nueva (solo se valida en el frontend) */
 const contrasenasCoinciden: ValidatorFn = (grupo: AbstractControl): ValidationErrors | null => {
   const nueva = grupo.get('nuevaContrasena')?.value;
@@ -105,7 +119,7 @@ class ConfirmacionErrorStateMatcher implements ErrorStateMatcher {
   templateUrl: './restablecer-contrasena.component.html',
   styleUrls: ['../shared/formulario-cuenta.css']
 })
-export class RestablecerContrasenaComponent implements OnInit {
+export class RestablecerContrasenaComponent implements OnInit, OnDestroy {
   readonly longitudMinima = CONTRASENA_LONGITUD_MINIMA;
   readonly bytesMaximos = CONTRASENA_BYTES_MAXIMOS;
   readonly confirmacionMatcher = new ConfirmacionErrorStateMatcher();
@@ -134,8 +148,10 @@ export class RestablecerContrasenaComponent implements OnInit {
   errorGeneral: string | null = null;
   /** Solo si la redirección al login no se pudo completar */
   mensajeExito: string | null = null;
+  /** Hay una sesión abierta en este navegador: se cerrará al restablecer la contraseña */
+  sesionAbierta = false;
 
-  /** Token del enlace, tal cual llegó; vive solo en memoria */
+  /** Token del enlace, tal cual llegó; en memoria y, como mucho, en sessionStorage */
   private token: string | null = null;
 
   constructor(
@@ -143,6 +159,8 @@ export class RestablecerContrasenaComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private recuperacionService: RecuperacionContrasenaService,
+    private authService: AuthService,
+    @Inject(DOCUMENT) private document: Document,
     @Inject(PLATFORM_ID) private platformId: object
   ) {}
 
@@ -152,9 +170,17 @@ export class RestablecerContrasenaComponent implements OnInit {
     }
     this.listo = true;
 
+    this.sesionAbierta = !!this.authService.getToken() && !this.authService.isTokenExpired();
+
     const parametros = this.route.snapshot.queryParamMap;
     const token = parametros.get('token');
-    this.token = token && token.length > 0 ? token : null;
+    if (token && token.length > 0) {
+      this.token = token;
+      this.guardarTokenTemporal(token);
+    } else {
+      // Recarga de la página: el token ya no está en la URL
+      this.token = this.leerTokenTemporal();
+    }
 
     if (!this.token) {
       this.mostrarAvisoEnlace('SIN_TOKEN', null);
@@ -164,6 +190,11 @@ export class RestablecerContrasenaComponent implements OnInit {
     if (parametros.has('token')) {
       this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     }
+  }
+
+  ngOnDestroy(): void {
+    // Al salir de la pantalla dentro de la app (recargar no destruye el componente)
+    this.borrarTokenTemporal();
   }
 
   get nuevaContrasena() {
@@ -246,6 +277,12 @@ export class RestablecerContrasenaComponent implements OnInit {
   /** Lleva al login con el aviso; el botón queda deshabilitado mientras tanto */
   private alRestablecer(mensaje: string): void {
     this.token = null;
+    this.borrarTokenTemporal();
+    // El backend ya invalidó los JWT anteriores: la sesión local no sirve
+    if (this.authService.getToken()) {
+      this.authService.logout();
+    }
+    this.sesionAbierta = false;
     this.form.reset();
     this.router
       .navigate(['/login'], { replaceUrl: true, state: { aviso: mensaje } })
@@ -293,9 +330,60 @@ export class RestablecerContrasenaComponent implements OnInit {
   }
 
   private mostrarAvisoEnlace(estado: EstadoEnlace, mensajeServidor: string | null): void {
+    // Un token inválido, vencido o usado no sirve para reintentar tras recargar
+    this.token = null;
+    this.borrarTokenTemporal();
     this.estadoEnlace = estado;
     this.mensajeEnlace = mensajeServidor ?? AVISOS_ENLACE[estado].mensaje;
     this.errorGeneral = null;
     this.form.reset();
+  }
+
+  private almacen(): Storage | null {
+    if (!isPlatformBrowser(this.platformId)) {
+      return null;
+    }
+    try {
+      return this.document.defaultView?.sessionStorage ?? null;
+    } catch {
+      // Navegadores con el almacenamiento bloqueado: el token queda solo en memoria
+      return null;
+    }
+  }
+
+  private guardarTokenTemporal(token: string): void {
+    try {
+      const guardado: TokenGuardado = { token, guardadoEn: Date.now() };
+      this.almacen()?.setItem(CLAVE_TOKEN_RESTABLECER, JSON.stringify(guardado));
+    } catch {
+      // Sin espacio o bloqueado: no es crítico
+    }
+  }
+
+  private leerTokenTemporal(): string | null {
+    const almacen = this.almacen();
+    try {
+      const crudo = almacen?.getItem(CLAVE_TOKEN_RESTABLECER);
+      if (!crudo) {
+        return null;
+      }
+      const guardado = JSON.parse(crudo) as Partial<TokenGuardado>;
+      const edad = Date.now() - Number(guardado?.guardadoEn);
+      if (typeof guardado?.token === 'string' && guardado.token && edad >= 0 && edad <= VIGENCIA_TOKEN_MS) {
+        return guardado.token;
+      }
+    } catch {
+      // Valor corrupto: se descarta
+    }
+    this.borrarTokenTemporal();
+    return null;
+  }
+
+  private borrarTokenTemporal(): void {
+    try {
+      this.almacen()?.removeItem(CLAVE_TOKEN_RESTABLECER);
+    } catch {
+      // Nada que limpiar
+    }
   }
 }

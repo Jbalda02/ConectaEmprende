@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable, throwError, map } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
@@ -11,6 +11,10 @@ import {
   CategoriaMasVistaResponse
 } from '../types/dashboard.types';
 
+/**
+ * Métricas del panel de administración. El token lo agrega authInterceptor: este servicio debe
+ * usarse con el HttpClient raíz (no importar HttpClientModule en los componentes standalone).
+ */
 @Injectable({
   providedIn: 'root'
 })
@@ -19,22 +23,6 @@ export class DashboardService {
   private baseUrl = environment.api_url;
 
   constructor(private http: HttpClient) {}
-
-  //token
-  private getHeaders(): HttpHeaders {
-  let headers = new HttpHeaders();
-
-  const token =
-    localStorage.getItem('token') ||
-    localStorage.getItem('accessToken') ||
-    localStorage.getItem('authToken');
-
-  if (token) {
-    headers = headers.set('Authorization', `Bearer ${token}`);
-  }
-
-  return headers;
-}
 
   //helper para normalizar arrays
   private normalizarArray<T>(res: any): T[] {
@@ -55,7 +43,7 @@ export class DashboardService {
   getEmprendimientosMenosVistos(): Observable<EmprendimientoMenosVisto[]> {
     const url = `${this.baseUrl}/v1/metricas-generales/emprendimientos/menos-vistos`;
 
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       map(res => this.normalizarArray<EmprendimientoMenosVisto>(res)),
       catchError(err => throwError(() => err))
     );
@@ -67,7 +55,7 @@ export class DashboardService {
   getTopEmprendimientos(): Observable<EmprendimientoTop[]> {
     const url = `${this.baseUrl}/v1/metricas-generales/emprendimientos/mas-vistos`;
 
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       map(res => this.normalizarArray<EmprendimientoTop>(res)),
       catchError(err => throwError(() => err))
     );
@@ -79,7 +67,7 @@ export class DashboardService {
   getEmprendimientosMejorValorados(): Observable<RankingGlobalDTO[]> {
     const url = `${this.baseUrl}/v1/metricas-generales/valoracion/desc`;
 
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       map(res => this.normalizarArray<RankingGlobalDTO>(res)),
       catchError(err => throwError(() => err))
     );
@@ -91,7 +79,7 @@ export class DashboardService {
   getEmprendimientosPeorValorados(): Observable<RankingGlobalDTO[]> {
     const url = `${this.baseUrl}/v1/metricas-generales/valoracion/asc`;
 
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       map(res => this.normalizarArray<RankingGlobalDTO>(res)),
       catchError(err => throwError(() => err))
     );
@@ -104,7 +92,7 @@ export class DashboardService {
     const url = `${this.baseUrl}/v1/metricas-generales/categoria/mayor-vista`;
 
     return this.http
-      .get<CategoriaMasVistaResponse>(url, { headers: this.getHeaders() })
+      .get<CategoriaMasVistaResponse>(url)
       .pipe(
         map(res => res.categorias ?? []),
         catchError(err => throwError(() => err))
@@ -131,7 +119,7 @@ export class DashboardService {
     }
 
 
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       catchError(err => {
         console.error('Error en getRankingPorPregunta:', err);
         return throwError(() => err);
@@ -145,7 +133,7 @@ export class DashboardService {
   obtenerFormularioAutoevaluacion(): Observable<any> {
     const url = `${this.baseUrl}/v1/formularios/tipo/AUTOEVALUACION`;
     
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       catchError(err => throwError(() => err))
     );
   }
@@ -153,7 +141,7 @@ export class DashboardService {
   obtenerFormularioServicio(): Observable<any> {
     const url = `${this.baseUrl}/v1/formularios/tipo/EVALUACION_SERVICIO`;
     
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       catchError(err => throwError(() => err))
     );
   }
@@ -161,7 +149,7 @@ export class DashboardService {
   obtenerFormularioProducto(): Observable<any> {
     const url = `${this.baseUrl}/v1/formularios/tipo/EVALUACION_PRODUCTO`;
     
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       catchError(err => throwError(() => err))
     );
   }
@@ -172,7 +160,7 @@ export class DashboardService {
   getTodosEmprendimientos(): Observable<any[]> {
     const url = `${this.baseUrl}${environment.api_emprendimientos}`;
 
-    return this.http.get<any>(url, { headers: this.getHeaders() }).pipe(
+    return this.http.get<any>(url).pipe(
       map(res => this.normalizarArray<any>(res)),
       catchError(err => throwError(() => err))
     );

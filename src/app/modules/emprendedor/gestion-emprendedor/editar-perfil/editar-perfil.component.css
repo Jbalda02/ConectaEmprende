@@ -1,1 +1,27 @@
-/* Usa Tailwind / clases utilitarias; deja este archivo para ajustes específicos si los necesitas */
+/* Campos del formulario de perfil: 16px evita el zoom de iOS y 44px de alto cumple RNF-01 */
+.campo {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  border: 1px solid #d1d5db;
+  padding: 0.5rem 0.75rem;
+  font-size: 16px;
+}
+
+.campo:focus {
+  outline: none;
+  border-color: #f97316;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.35);
+}
+
+.campo-invalido {
+  border-color: #ef4444;
+}
+
+.error-campo {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: #dc2626;
+  overflow-wrap: anywhere;
+}

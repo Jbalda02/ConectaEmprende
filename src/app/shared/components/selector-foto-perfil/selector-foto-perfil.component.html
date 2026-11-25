@@ -1,0 +1,67 @@
+<div class="selector-foto flex flex-col sm:flex-row items-center sm:items-start gap-4 min-w-0">
+  <div class="relative shrink-0">
+    <div
+      class="h-28 w-28 overflow-hidden rounded-full border-2 border-orange-200 bg-orange-50 flex items-center justify-center"
+    >
+      <img
+        *ngIf="imagenVisible as src; else sinFoto"
+        [src]="src"
+        alt="Foto de perfil"
+        class="selector-foto-imagen h-full w-full object-cover"
+        (error)="alFallarImagen()"
+      />
+      <ng-template #sinFoto>
+        <span class="text-4xl font-bold text-orange-500" aria-hidden="true">{{ inicial }}</span>
+        <span class="sr-only">Sin foto de perfil</span>
+      </ng-template>
+    </div>
+  </div>
+
+  <div class="flex min-w-0 flex-1 flex-col items-center sm:items-start gap-2 text-center sm:text-left">
+    <p class="text-sm font-medium text-gray-700">Foto de perfil</p>
+    <p class="text-xs text-gray-500">JPEG o PNG, hasta 10 MB. Se mostrará en tu perfil, en la barra de navegación y en tu emprendimiento publicado.</p>
+
+    <input
+      #entrada
+      type="file"
+      class="sr-only"
+      id="selector-foto-entrada"
+      [accept]="aceptar"
+      [disabled]="deshabilitado"
+      (change)="alElegirArchivo($event)"
+    />
+
+    <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+      <button
+        type="button"
+        class="selector-foto-elegir min-h-[44px] rounded-lg border border-orange-500 px-4 text-sm font-medium text-orange-600 hover:bg-orange-50 disabled:opacity-60"
+        [disabled]="deshabilitado"
+        (click)="elegir()"
+      >
+        {{ imagenVisible ? 'Cambiar foto' : 'Subir foto' }}
+      </button>
+      <button
+        *ngIf="imagenVisible"
+        type="button"
+        class="selector-foto-quitar min-h-[44px] rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+        [disabled]="deshabilitado"
+        (click)="quitar()"
+      >
+        Quitar foto
+      </button>
+      <button
+        *ngIf="hayCambio"
+        type="button"
+        class="selector-foto-deshacer min-h-[44px] rounded-lg px-4 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-60"
+        [disabled]="deshabilitado"
+        (click)="deshacer()"
+      >
+        Deshacer
+      </button>
+    </div>
+
+    <p *ngIf="nombreArchivo" class="text-xs text-gray-600 break-all">Foto nueva: {{ nombreArchivo }} (se guarda con el perfil)</p>
+    <p *ngIf="marcadaParaEliminar" class="text-xs text-gray-600">La foto se quitará al guardar.</p>
+    <p *ngIf="mensajeError" role="alert" class="selector-foto-error text-xs text-red-600 break-words">{{ mensajeError }}</p>
+  </div>
+</div>

@@ -37,6 +37,8 @@ export class LoginComponent {
   errorLogin: string | null = null;
   /** Aviso recibido al llegar desde otra pantalla (p. ej. tras restablecer la contraseña) */
   aviso: string | null = null;
+  /** 'advertencia' cuando se llega por sesión expirada (RF-39); 'exito' en los demás casos */
+  tipoAviso: 'exito' | 'advertencia' = 'exito';
 
   constructor(
     private fb: FormBuilder,
@@ -48,9 +50,11 @@ export class LoginComponent {
       password: ['', Validators.required]
     });
 
-    const aviso = this.router.getCurrentNavigation()?.extras.state?.['aviso'];
+    const estado = this.router.getCurrentNavigation()?.extras.state;
+    const aviso = estado?.['aviso'];
     if (typeof aviso === 'string' && aviso.trim()) {
       this.aviso = aviso.trim().slice(0, 300);
+      this.tipoAviso = estado?.['tipoAviso'] === 'advertencia' ? 'advertencia' : 'exito';
     }
   }
 

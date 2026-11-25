@@ -1,0 +1,66 @@
+<section aria-labelledby="consentimiento-seccion-titulo" class="consentimiento-seccion rounded-xl border border-gray-200 p-4 sm:p-6 min-w-0">
+  <div class="flex items-start gap-2">
+    <mat-icon class="shrink-0 text-orange-500" aria-hidden="true">psychology</mat-icon>
+    <div class="min-w-0">
+      <h3 id="consentimiento-seccion-titulo" class="text-base sm:text-lg font-semibold text-gray-800">
+        Inteligencia artificial y tus datos
+      </h3>
+      <p class="text-xs sm:text-sm text-gray-500">
+        Algunas funciones (como la generación de tu roadmap) envían datos de tu emprendimiento a un proveedor
+        externo de IA. Solo se usan si das tu consentimiento.
+      </p>
+    </div>
+  </div>
+
+  <p *ngIf="cargando" role="status" class="mt-4 text-sm text-gray-600">Consultando tu consentimiento...</p>
+
+  <div *ngIf="estado && descripcion as d" role="status"
+    class="consentimiento-estado mt-4 rounded-lg border p-3 text-sm break-words" [ngClass]="d.clase">
+    <p class="font-semibold">{{ d.titulo }}</p>
+    <p class="mt-1">{{ d.detalle }}</p>
+    <p *ngIf="estado.fechaDecision" class="mt-1 text-xs opacity-80">
+      Versión {{ estado.versionRegistrada }} · decidido el {{ estado.fechaDecision | date: 'dd/MM/yyyy HH:mm' }}
+    </p>
+    <p *ngIf="estado.vigente && alcanceTexto" class="mt-1 text-xs opacity-80">Cubre: {{ alcanceTexto }}</p>
+  </div>
+
+  <p *ngIf="error" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 break-words">
+    {{ error }}
+  </p>
+
+  <div class="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-2">
+    <button *ngIf="estado && !estado.vigente" type="button"
+      class="consentimiento-activar min-h-[44px] rounded-lg bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600 disabled:bg-orange-300"
+      [disabled]="procesando" (click)="activar()">
+      {{ textoActivar }}
+    </button>
+    <button *ngIf="puedeRevocar" type="button"
+      class="consentimiento-revocar min-h-[44px] rounded-lg border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+      [disabled]="procesando" [attr.aria-busy]="procesando" (click)="revocar()">
+      {{ procesando ? 'Revocando...' : 'Revocar consentimiento' }}
+    </button>
+    <button *ngIf="estado" type="button"
+      class="consentimiento-historial min-h-[44px] rounded-lg px-4 text-sm font-medium text-gray-700 hover:bg-gray-100"
+      [attr.aria-expanded]="mostrarHistorial" aria-controls="consentimiento-historial-lista"
+      (click)="alternarHistorial()">
+      {{ mostrarHistorial ? 'Ocultar historial' : 'Ver historial' }}
+    </button>
+    <button *ngIf="error && !estado" type="button"
+      class="min-h-[44px] rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+      (click)="cargarEstado()">
+      Reintentar
+    </button>
+  </div>
+
+  <div *ngIf="mostrarHistorial" id="consentimiento-historial-lista" class="mt-4">
+    <p *ngIf="cargandoHistorial" role="status" class="text-sm text-gray-600">Cargando historial...</p>
+    <p *ngIf="errorHistorial" role="alert" class="text-sm text-red-700 break-words">{{ errorHistorial }}</p>
+    <p *ngIf="historial && historial.length === 0" class="text-sm text-gray-600">Todavía no hay decisiones registradas.</p>
+    <ul *ngIf="historial && historial.length > 0" class="divide-y divide-gray-100 rounded-lg border border-gray-200">
+      <li *ngFor="let registro of historial" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+        <span class="font-medium text-gray-800">{{ resultado(registro) }}</span>
+        <span class="text-xs text-gray-500">Versión {{ registro.version }} · {{ registro.fechaDecision | date: 'dd/MM/yyyy HH:mm' }}</span>
+      </li>
+    </ul>
+  </div>
+</section>

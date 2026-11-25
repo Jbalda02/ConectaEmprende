@@ -5,6 +5,7 @@ import { Observable, BehaviorSubject } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { TipoEmprendimientoResponse } from './auth.types';
+import { jwtVencido } from '../../core/utils/jwt.util';
 
 // Interfaz usada en register.component.ts
 export interface RegisterData {
@@ -65,20 +66,9 @@ export class AuthService {
     return isPlatformBrowser(this.platformId);
   }
 
-  // Verifica si el token JWT ha expirado
+  // Verifica si el token JWT ha expirado (sin token, ilegible o con `exp` pasado)
   isTokenExpired(): boolean {
-    const token = this.getToken();
-    if (!token) return true;
-    try {
-      // JWT: header.payload.signature
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      if (!payload.exp) return true;
-      // exp está en segundos desde epoch
-      const now = Math.floor(Date.now() / 1000);
-      return payload.exp < now;
-    } catch (e) {
-      return true;
-    }
+    return jwtVencido(this.getToken());
   }
 
   // Verificar si existe token al inicializar
@@ -102,25 +92,45 @@ export class AuthService {
 
     return this.http.post(`${this.apiUrl}/login`, body, { headers }).pipe(
       tap((response: any) => {
-        if (response.jwtToken && this.isBrowser()) {
-          localStorage.setItem('token', response.jwtToken);
-          this.isAuthenticatedSubject.next(true);
+        if (response.jwtToken) {
+          this.guardarToken(response.jwtToken);
         }
       })
     );
   }
 
+  /** Guarda el JWT (login o renovación de sesión, RF-39) y avisa que hay sesión */
+  guardarToken(token: string): void {
+    if (this.isBrowser()) {
+      localStorage.setItem('token', token);
+      this.isAuthenticatedSubject.next(true);
+    }
+  }
+
   getPerfil(): Observable<any> {
     const headers = this.getHeaders();
     return this.http.get<any>(this.apiUrlUsuarios + '/perfil', { headers }).pipe(
-      tap(perfil => {
-        try {
-          localStorage.setItem(this.perfilKey, JSON.stringify(perfil));
-        } catch (error) {
-          console.error('Error storing perfil in localStorage:', error);
-        }
-      })
+      tap(perfil => this.guardarPerfilLocal(perfil))
     );
+  }
+
+  /**
+   * Guarda el perfil en localStorage sin las URLs firmadas de la foto ni el token: las URLs vencen a
+   * los 15 minutos y el contrato pide no reutilizarlas (docs/api/perfil.md, RNF-18).
+   */
+  guardarPerfilLocal(perfil: Record<string, unknown> | null | undefined): void {
+    if (!this.isBrowser() || !perfil) {
+      return;
+    }
+    const resto: Record<string, unknown> = { ...perfil };
+    for (const clave of ['fotoUrl', 'fotoMiniaturaUrl', 'fotoUrlExpiraEn', 'jwtToken']) {
+      delete resto[clave];
+    }
+    try {
+      localStorage.setItem(this.perfilKey, JSON.stringify(resto));
+    } catch {
+      // Sin espacio o almacenamiento bloqueado: el perfil se vuelve a pedir al backend
+    }
   }
 
   getPerfilLocal(): any | null {

@@ -23,6 +23,9 @@ export class EmprendimientoDetailComponent implements OnInit {
   esStartup = false;
   textoCarga = 'Cargando emprendimiento...';
 
+  /** La foto del emprendedor ya se volvió a pedir una vez (URL firmada vencida) */
+  private fotoEmprendedorReintentada = false;
+
   // Modal
   modalAbierto = false;
   modalTitulo = '';
@@ -77,6 +80,38 @@ export class EmprendimientoDetailComponent implements OnInit {
         console.error('Error al cargar emprendimiento:', err);
         this.error = 'Error al cargar el emprendimiento.';
         this.cargando = false;
+      }
+    });
+  }
+
+  /**
+   * La URL firmada de la foto del emprendedor vence a los 15 minutos: si la imagen falla se vuelve
+   * a pedir el emprendimiento una vez (docs/api/perfil.md); si vuelve a fallar, se oculta.
+   */
+  onFotoEmprendedorError(): void {
+    const actual = this.emprendimiento;
+    if (!actual) {
+      return;
+    }
+    if (this.fotoEmprendedorReintentada) {
+      this.emprendimiento = { ...actual, fotoEmprendedorUrl: null, fotoEmprendedorMiniaturaUrl: null };
+      return;
+    }
+    this.fotoEmprendedorReintentada = true;
+    this.emprendimientoService.obtenerEmprendimientoPublico(actual.id).subscribe({
+      next: (data) => {
+        if (this.emprendimiento) {
+          this.emprendimiento = {
+            ...this.emprendimiento,
+            fotoEmprendedorUrl: data?.fotoEmprendedorUrl ?? null,
+            fotoEmprendedorMiniaturaUrl: data?.fotoEmprendedorMiniaturaUrl ?? null
+          };
+        }
+      },
+      error: () => {
+        if (this.emprendimiento) {
+          this.emprendimiento = { ...this.emprendimiento, fotoEmprendedorUrl: null, fotoEmprendedorMiniaturaUrl: null };
+        }
       }
     });
   }

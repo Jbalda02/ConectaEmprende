@@ -139,6 +139,12 @@ export interface EmprendimientoPublico {
     descripciones: DescripcionEmprendimiento[];
     presenciasDigitales: PresenciaDigital[];
     multimedia: Multimedia[];
+    /**
+     * Foto del emprendedor (RF-01, docs/api/perfil.md): URLs firmadas que vencen a los 15 minutos.
+     * Solo con valor si el emprendimiento está PUBLICADO y el dueño tiene foto.
+     */
+    fotoEmprendedorUrl?: string | null;
+    fotoEmprendedorMiniaturaUrl?: string | null;
 }
 
 

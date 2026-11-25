@@ -27,6 +27,7 @@ import { ValoracionComponent } from './modules/landing/valoracion/valoracion.com
 import { AutoevaluacionComponent } from './modules/emprendedor/autoevaluacion/autoevaluacion.component';
 import { RecuperarContrasenaComponent } from './modules/auth/recuperar-contrasena/recuperar-contrasena.component';
 import { RestablecerContrasenaComponent } from './modules/auth/restablecer-contrasena/restablecer-contrasena.component';
+import { AdminCatalogosComponent } from './modules/admin/admin-catalogos/admin-catalogos.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
@@ -67,5 +68,7 @@ export const routes: Routes = [
   { path: 'admin/blog/edit/:id', component: BlogCreateComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
   { path: 'admin/emprendimientos', component: AdminEmprendimientosComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
   { path: 'admin/solicitudes', component: AdminSolicitudesComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
-  { path: 'admin/autoevaluacion', component: AdminAutoevaluacionComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } }
+  { path: 'admin/autoevaluacion', component: AdminAutoevaluacionComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
+  // Catálogos del perfil de emprendedor: sector, etapa y objetivo (RF-02, T3.4)
+  { path: 'admin/catalogos', component: AdminCatalogosComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } }
 ];
