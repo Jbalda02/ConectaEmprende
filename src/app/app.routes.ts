@@ -44,6 +44,7 @@ export const routes: Routes = [
   { path: 'blog/:id', component: BlogDetailComponent },
   { path: 'eventos', component: EventosComponent },
   { path: 'eventos/:id', component: EventoDetailComponent },
+  { path: 'valoracion/qr/:token', component: ValoracionComponent },
   { path: 'valoracion/:id', component: ValoracionComponent },
   {path: 'roadmap', component: RoadmapComponent},
   { path: 'autoevaluacion/:idEmprendimiento/:idRespuestaValoracion', component: AutoevaluacionComponent },

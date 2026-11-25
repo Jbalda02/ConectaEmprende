@@ -7,6 +7,7 @@ import { Formulario, Pregunta } from '../../../core/types/formulario.types';
 import { FormulariosService } from '../../../core/services/formulario.service';
 import { EmprendimientoService } from '../../../core/services/emprendimiento.service';
 import { ValoracionService } from '../../../core/services/valoracion.service';
+import { EmprendimientoQrService } from '../../../core/services/emprendimiento-qr.service';
 import { OpcionRespuestaRequestDTO } from '../../../core/types/valoracion.types';
 
 @Component({
@@ -38,12 +39,30 @@ export class ValoracionComponent implements OnInit, OnDestroy {
         private formulariosService: FormulariosService,
         private emprendimientoService: EmprendimientoService,
         private valoracionService: ValoracionService,
+        private qrService: EmprendimientoQrService,
         private route: ActivatedRoute,
         private router: Router,
         @Inject(PLATFORM_ID) private platformId: Object
     ) { }
 
     ngOnInit(): void {
+        const token = this.route.snapshot.paramMap.get('token');
+        if (token) {
+            this.qrService.resolverToken(token)
+                .pipe(takeUntil(this._unsubscribeAll))
+                .subscribe({
+                    next: ({ idEmprendimiento }) => {
+                        this.idEmprendimiento = idEmprendimiento;
+                        this.cargarEmprendimiento();
+                    },
+                    error: () => {
+                        this.error = 'Este código QR no está disponible.';
+                        this.cargando = false;
+                    }
+                });
+            return;
+        }
+
         // Obtener ID de emprendimiento de los parámetros
         const id = this.route.snapshot.paramMap.get('id');
         
@@ -63,6 +82,10 @@ export class ValoracionComponent implements OnInit, OnDestroy {
 
         this.idEmprendimiento = +id;
 
+        this.cargarEmprendimiento();
+    }
+
+    private cargarEmprendimiento(): void {
         // Cargar información del emprendimiento
         this.emprendimientoService.obtenerEmprendimientoPublico(this.idEmprendimiento)
             .pipe(takeUntil(this._unsubscribeAll))
@@ -194,7 +217,8 @@ export class ValoracionComponent implements OnInit, OnDestroy {
                 idsPregunta: pregunta.idPregunta,
                 idsOpciones: null, // Para valoraciones de escala no hay opciones
                 valorescala: valor,
-                tipoFormulario: this.tipoFormulario
+                tipoFormulario: this.tipoFormulario,
+                tokenQr: this.route.snapshot.paramMap.get('token')
             };
         });
 

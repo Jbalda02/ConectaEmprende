@@ -46,7 +46,7 @@
 
 			<div *ngIf="cardsArray.length">
 				<!-- Conectar evento discover para abrir modal de edición -->
-				<app-cards [items]="cardsArray" [pageSize]="6" [ctaLabel]="'Editar'" [showRoadmapButton]="true"
+				<app-cards [items]="cardsArray" [pageSize]="6" [ctaLabel]="'Editar'" [showRoadmapButton]="true" [allowQrRegeneration]="true"
 					[roadmapLabel]="'Roadmap'" [showStatus]="true" [fixedHeightCards]="true"
 					(discover)="openEditSolicitudModal($event)" (roadmap)="onRoadmapClick($event)">
 				</app-cards>

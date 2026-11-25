@@ -6,6 +6,7 @@ export interface OpcionRespuestaRequestDTO {
     idsOpciones: number[] | null;
     valorescala: number | null;
     tipoFormulario: string; // 'AUTOEVALUACION' | 'EVALUACION_SERVICIO' | 'EVALUACION_PRODUCTO'
+    tokenQr?: string | null;
 }
 
 export interface ListadoAutoevaluacionDTO {

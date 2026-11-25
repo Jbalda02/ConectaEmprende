@@ -1,6 +1,8 @@
 import { Component, Input, Output, EventEmitter, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { EmprendimientoQrService } from '../../core/services/emprendimiento-qr.service';
 
 export interface CardItem {
   id: number;
@@ -25,6 +27,8 @@ export interface CardItem {
   styleUrls: ['./cards.component.css']
 })
 export class CardsComponent {
+  constructor(private qrService: EmprendimientoQrService) {}
+
   @Input() items: CardItem[] = [];
   @Input() pageSize = 6;
   // when true cards are displayed in a single column (one per row)
@@ -40,9 +44,9 @@ export class CardsComponent {
   @Input() ctaLabel = 'Descubrir';
   @Input() showRoadmapButton = false;  // Nuevo: controla si se muestra el botón Roadmap
   @Input() downLoadQrCode: boolean = true;
+  @Input() allowQrRegeneration = false;
   @Input() roadmapLabel = 'Roadmap';   // Nuevo: texto del botón Roadmap
   @Input() showStatus = false;
-    @Input() baseUrlForQR: string = 'https://conectaemprendessr.onrender.com/';
   // NUEVO: Control para cards de altura fija (específico para eventos)
   @Input() fixedHeightCards: boolean = false;
 
@@ -94,27 +98,16 @@ export class CardsComponent {
     }
 
     try {
-      // Generar URL del QR
-      const qrUrl = this.getQRCodeUrl(item);
-      
-      if (!qrUrl) {
-        console.error('No se pudo generar la URL del QR');
-        return;
-      }
-
-      const response = await fetch(qrUrl);
-      const blob = await response.blob();
-      
-      const url = window.URL.createObjectURL(blob);
+      const { token } = await firstValueFrom(this.qrService.obtenerToken(item.id));
+      const imagen = await this.qrService.generarImagen(token, 1024);
       const link = document.createElement('a');
-      link.href = url;
+      link.href = imagen;
       link.download = `QR_${this.fileName(item.title)}.png`;
       
       document.body.appendChild(link);
       link.click();
       
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
       
     } catch (error) {
       console.error('Error al descargar el QR:', error);
@@ -122,16 +115,20 @@ export class CardsComponent {
     }
   }
 
-
-  private getQRCodeUrl(item: CardItem): string {
-    if (!this.baseUrlForQR) {
-      console.warn('baseUrlForQR no está configurado');
-      return '';
+  async regenerateQR(item: CardItem, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    if (!window.confirm('Al regenerar el QR, los códigos emitidos con el token anterior dejarán de funcionar. ¿Continuar?')) {
+      return;
     }
-
-    const evaluacionUrl = `${this.baseUrlForQR}/valoracion/${item.id}`;
-    return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(evaluacionUrl)}`;
+    try {
+      await firstValueFrom(this.qrService.regenerar(item.id));
+      await this.downloadQR(item);
+    } catch (error) {
+      console.error('Error al regenerar el QR:', error);
+      alert('No se pudo regenerar el código QR.');
+    }
   }
+
 
   private fileName(name: string): string {
     return name

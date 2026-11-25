@@ -263,7 +263,9 @@
 					<img [src]="qrCodeUrl" alt="QR Code de Evaluación"
 						class="w-64 h-64 border-4 border-white rounded-lg shadow-lg">
 				</div>
+					<a [href]="qrLink" class="inline-block mt-4 text-blue-700 underline">Abrir formulario de valoración</a>
 			</div>
+				<p *ngIf="qrError" class="text-sm text-red-700 mt-4">{{ qrError }}</p>
 
 		</div>
 	</div>

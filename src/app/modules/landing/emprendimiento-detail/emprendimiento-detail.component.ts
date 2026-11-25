@@ -5,7 +5,7 @@ import { NavbarComponent } from '../../../layout/navbar/navbar.component';
 import { FooterComponent } from '../../../layout/footer/footer.component';
 import { EmprendimientoPublico } from '../../../core/types/emprendimiento.types';
 import { EmprendimientoService } from '../../../core/services/emprendimiento.service';
-import { EnvironmentService } from '../../../core/services/environment.service';
+import { EmprendimientoQrService } from '../../../core/services/emprendimiento-qr.service';
 
 @Component({
   selector: 'app-emprendimiento-detail',
@@ -20,6 +20,8 @@ export class EmprendimientoDetailComponent implements OnInit {
   error: string | null = null;
 
   qrCodeUrl = '';
+  qrLink = '';
+  qrError = '';
   esStartup = false;
   textoCarga = 'Cargando emprendimiento...';
 
@@ -31,7 +33,7 @@ export class EmprendimientoDetailComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private emprendimientoService: EmprendimientoService,
-    private environmentService: EnvironmentService
+    private qrService: EmprendimientoQrService
   ) {}
 
   ngOnInit(): void {
@@ -63,15 +65,21 @@ export class EmprendimientoDetailComponent implements OnInit {
         const tipo = data?.nombreTipoEmprendimiento?.toLowerCase() || '';
         this.esStartup = tipo.includes('startup');
 
-        // Generar QR siempre para poder evaluar
-        const baseUrl = this.environmentService.getBaseUrl();
-        const evaluacionUrl = `${baseUrl}/valoracion/${id}`;
-
-        this.qrCodeUrl =
-          `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(evaluacionUrl)}`;
-
-        console.log('QR URL:', this.qrCodeUrl);
-        console.log('Evaluación URL:', evaluacionUrl);
+        if (typeof window !== 'undefined') {
+          this.qrService.obtenerToken(id).subscribe({
+            next: async ({ token }) => {
+              try {
+                this.qrLink = this.qrService.obtenerEnlace(token);
+                this.qrCodeUrl = await this.qrService.generarImagen(token, 320);
+              } catch {
+                this.qrError = 'No se pudo generar el código QR.';
+              }
+            },
+            error: () => {
+              this.qrError = 'El código QR no está disponible.';
+            }
+          });
+        }
 
         this.cargando = false;
       },
