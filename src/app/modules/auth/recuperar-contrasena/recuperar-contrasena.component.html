@@ -1,0 +1,118 @@
+<div
+  class="flex flex-col md:flex-row justify-center items-center min-h-screen px-4 py-8 sm:p-8 gap-8 md:gap-16 max-w-screen-lg mx-auto"
+>
+  <div class="w-full max-w-md min-w-0">
+    <h1 class="text-2xl font-bold mb-2 text-black text-center font-tt">
+      ¿Olvidaste tu contraseña?
+    </h1>
+
+    <!-- Formulario -->
+    <ng-container *ngIf="!mensajeConfirmacion; else confirmacion">
+      <p class="text-sm text-gray-600 mb-6 text-center">
+        Escribe el correo con el que te registraste y te enviaremos un enlace para crear una
+        contraseña nueva.
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-4">
+        <div>
+          <label for="recuperar-correo" class="block text-sm font-medium text-gray-700 mb-1">
+            Correo electrónico
+          </label>
+          <mat-form-field appearance="outline" class="w-full cuenta-field">
+            <input
+              matInput
+              id="recuperar-correo"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="254"
+              formControlName="correo"
+              placeholder="Introduce tu correo electrónico"
+              (blur)="normalizarCorreo()"
+              [attr.aria-invalid]="correo.invalid && correo.touched"
+              aria-describedby="recuperar-correo-error"
+            />
+          </mat-form-field>
+          <p
+            id="recuperar-correo-error"
+            *ngIf="correo.invalid && correo.touched"
+            class="text-xs text-red-500 mt-1"
+          >
+            {{ mensajeErrorCorreo }}
+          </p>
+        </div>
+
+        <div
+          *ngIf="errorGeneral"
+          role="alert"
+          class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 break-words"
+        >
+          <mat-icon class="shrink-0 !text-xl !w-5 !h-5" aria-hidden="true">error_outline</mat-icon>
+          <span>{{ errorGeneral }}</span>
+        </div>
+
+        <button
+          mat-flat-button
+          type="submit"
+          class="w-full cuenta-boton"
+          [disabled]="enviando"
+          [attr.aria-busy]="enviando"
+        >
+          {{ enviando ? 'Enviando...' : 'Enviar enlace' }}
+        </button>
+      </form>
+    </ng-container>
+
+    <!-- Confirmación: siempre el mismo mensaje, exista o no la cuenta -->
+    <ng-template #confirmacion>
+      <div
+        role="status"
+        aria-live="polite"
+        class="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800 break-words"
+      >
+        <div class="flex items-start gap-2">
+          <mat-icon class="shrink-0 !text-xl !w-5 !h-5" aria-hidden="true">mark_email_read</mat-icon>
+          <p class="font-medium">{{ mensajeConfirmacion }}</p>
+        </div>
+        <p class="mt-2 text-green-700">
+          Revisa también la carpeta de spam o correo no deseado. Si pides otro enlace, el anterior
+          deja de funcionar.
+        </p>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-3">
+        <a mat-flat-button routerLink="/login" class="w-full cuenta-boton">
+          Ir a iniciar sesión
+        </a>
+        <button
+          mat-stroked-button
+          type="button"
+          class="w-full cuenta-boton-secundario"
+          [disabled]="segundosParaReintentar > 0"
+          (click)="volverAIntentar()"
+        >
+          <ng-container *ngIf="segundosParaReintentar > 0; else reintentarDisponible">
+            ¿No te llegó? Podrás intentarlo de nuevo en {{ segundosParaReintentar }} s
+          </ng-container>
+          <ng-template #reintentarDisponible>¿No te llegó? Volver a intentarlo</ng-template>
+        </button>
+      </div>
+    </ng-template>
+
+    <p class="text-center text-sm text-gray-600 mt-4">
+      ¿Recordaste tu contraseña?
+      <a routerLink="/login" class="cuenta-enlace">Inicia sesión</a>
+    </p>
+  </div>
+
+  <!-- Imagen -->
+  <div class="hidden md:flex w-full max-w-lg justify-center">
+    <img
+      src="./assets/img/fotoInicial.png"
+      alt="Equipo de trabajo"
+      class="w-4/5 h-auto rounded-xl shadow-lg object-cover"
+    />
+  </div>
+</div>

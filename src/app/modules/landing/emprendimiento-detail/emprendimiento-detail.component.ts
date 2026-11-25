@@ -63,15 +63,13 @@ export class EmprendimientoDetailComponent implements OnInit {
         const tipo = data?.nombreTipoEmprendimiento?.toLowerCase() || '';
         this.esStartup = tipo.includes('startup');
 
-        // Generar QR siempre para poder evaluar
-        const baseUrl = this.environmentService.getBaseUrl();
-        const evaluacionUrl = `${baseUrl}/valoracion/${id}`;
+        // Generar QR siempre para poder evaluar. En SSR no hay origen público: el QR se
+        // genera al hidratar en el navegador, con la URL real de la app.
+        const evaluacionUrl = this.environmentService.getUrlPublica(`valoracion/${id}`);
 
-        this.qrCodeUrl =
-          `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(evaluacionUrl)}`;
-
-        console.log('QR URL:', this.qrCodeUrl);
-        console.log('Evaluación URL:', evaluacionUrl);
+        this.qrCodeUrl = evaluacionUrl
+          ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(evaluacionUrl)}`
+          : '';
 
         this.cargando = false;
       },

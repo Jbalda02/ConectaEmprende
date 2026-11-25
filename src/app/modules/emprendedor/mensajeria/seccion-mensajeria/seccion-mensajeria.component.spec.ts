@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SeccionMensajeriaComponent } from './seccion-mensajeria.component';
+import { PROVEEDORES_PRUEBA } from '../../../../../testing/proveedores-prueba';
 
 describe('SeccionMensajeriaComponent', () => {
   let component: SeccionMensajeriaComponent;
@@ -8,7 +9,8 @@ describe('SeccionMensajeriaComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SeccionMensajeriaComponent]
+      imports: [SeccionMensajeriaComponent],
+      providers: PROVEEDORES_PRUEBA
     })
     .compileComponents();
     

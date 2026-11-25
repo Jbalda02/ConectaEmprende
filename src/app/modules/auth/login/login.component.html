@@ -21,6 +21,16 @@
       conectar con el ecosistema
     </p>
 
+    <!-- Aviso al llegar desde otra pantalla (p. ej. contraseña restablecida) -->
+    <div
+      *ngIf="aviso"
+      role="status"
+      class="mb-4 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800 break-words"
+    >
+      <mat-icon class="shrink-0 !text-xl !w-5 !h-5" aria-hidden="true">check_circle</mat-icon>
+      <span>{{ aviso }}</span>
+    </div>
+
     <!-- Formulario -->
     <form [formGroup]="loginForm" class="space-y-4">
       <!-- Correo -->
@@ -35,10 +45,10 @@
             formControlName="email"
             placeholder="Introduce tu correo electrónico"
           />
-          <mat-error *ngIf="email.invalid">
-            {{ getEmailErrorMessage() }}
-          </mat-error>
         </mat-form-field>
+        <p *ngIf="email.invalid && email.touched" class="text-xs text-red-500 mt-1">
+          {{ getEmailErrorMessage() }}
+        </p>
       </div>
 
       <!-- Contraseña -->
@@ -65,18 +75,30 @@
               hidePassword ? "visibility_off" : "visibility"
             }}</mat-icon>
           </button>
-          <mat-error *ngIf="password.invalid">
-            {{ getPasswordErrorMessage() }}
-          </mat-error>
         </mat-form-field>
+        <p *ngIf="password.invalid && password.touched" class="text-xs text-red-500 mt-1">
+          {{ getPasswordErrorMessage() }}
+        </p>
       </div>
 
-      <!-- Olvidaste tu contraseña 
-      <div class="flex justify-end">
-        <a href="#" class="text-sm text-blue-500 hover:underline"
+      <!-- Olvidaste tu contraseña (RF-36) -->
+      <div class="flex justify-end !mt-1">
+        <a
+          routerLink="/recuperar-contrasena"
+          class="inline-flex items-center min-h-[44px] px-1 text-sm text-blue-500 hover:underline"
           >¿Olvidaste tu contraseña?</a
         >
-      </div>-->
+      </div>
+
+      <!-- Error del inicio de sesión -->
+      <div
+        *ngIf="errorLogin"
+        role="alert"
+        class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 break-words"
+      >
+        <mat-icon class="shrink-0 !text-xl !w-5 !h-5" aria-hidden="true">error_outline</mat-icon>
+        <span>{{ errorLogin }}</span>
+      </div>
 
       <!-- Botón login -->
       <button

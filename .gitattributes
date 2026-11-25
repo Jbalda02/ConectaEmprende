@@ -1,0 +1,5 @@
+# La imagen Docker se construye en Linux: estos archivos van siempre con LF,
+# aunque el repositorio se clone en Windows con core.autocrlf=true.
+Dockerfile     text eol=lf
+.dockerignore  text eol=lf
+docker/**      text eol=lf

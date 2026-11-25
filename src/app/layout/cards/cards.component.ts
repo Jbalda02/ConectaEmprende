@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { EnvironmentService } from '../../core/services/environment.service';
 
 export interface CardItem {
   id: number;
@@ -42,7 +43,8 @@ export class CardsComponent {
   @Input() downLoadQrCode: boolean = true;
   @Input() roadmapLabel = 'Roadmap';   // Nuevo: texto del botón Roadmap
   @Input() showStatus = false;
-    @Input() baseUrlForQR: string = 'https://conectaemprendessr.onrender.com/';
+  // Base de la URL del QR. Vacío = origen real de la app en el navegador (RF-27)
+  @Input() baseUrlForQR: string = '';
   // NUEVO: Control para cards de altura fija (específico para eventos)
   @Input() fixedHeightCards: boolean = false;
 
@@ -51,6 +53,8 @@ export class CardsComponent {
   @Output() roadmap = new EventEmitter<CardItem>();  // Nuevo: evento para Roadmap
 
   currentPage = 1;
+
+  constructor(private environmentService: EnvironmentService) {}
 
   get totalPages(): number {
     return Math.max(1, Math.ceil((this.items?.length || 0) / this.pageSize));
@@ -124,12 +128,18 @@ export class CardsComponent {
 
 
   private getQRCodeUrl(item: CardItem): string {
-    if (!this.baseUrlForQR) {
-      console.warn('baseUrlForQR no está configurado');
+    const ruta = `valoracion/${item.id}`;
+    const base = this.baseUrlForQR.trim().replace(/\/+$/, '');
+    // Sin barras dobles entre la base y la ruta
+    const evaluacionUrl = base
+      ? `${base}/${ruta}`
+      : this.environmentService.getUrlPublica(ruta);
+
+    if (!evaluacionUrl) {
+      console.warn('No hay URL pública del frontend para generar el QR');
       return '';
     }
 
-    const evaluacionUrl = `${this.baseUrlForQR}/valoracion/${item.id}`;
     return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(evaluacionUrl)}`;
   }
 

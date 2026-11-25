@@ -9,6 +9,9 @@ import { AuthService } from '../../modules/auth/auth.service';
   providedIn: 'root'
 })
 export class AuthGuard implements CanActivate {
+  /** Rutas públicas de recuperación de contraseña (RF-36) */
+  private static readonly RUTAS_RECUPERACION = ['/recuperar-contrasena', '/restablecer-contrasena'];
+
   constructor(
     private router: Router,
     private authService: AuthService,
@@ -24,9 +27,18 @@ export class AuthGuard implements CanActivate {
     // Obtener el perfil local del usuario y el token
     const perfil = this.authService.getPerfilLocal();
     const token = this.authService.getToken();
+    // Ruta sin query string ni fragmento (/restablecer-contrasena llega con ?token=...)
+    const ruta = state.url.split(/[?#]/)[0];
+    const esRecuperacion = AuthGuard.RUTAS_RECUPERACION.includes(ruta);
 
     // Si hay token, verificar si está expirado
     if (token) {
+      if (this.authService.isTokenExpired() && esRecuperacion) {
+        // En recuperación de contraseña solo se limpia la sesión vencida: redirigir al login
+        // haría perder el enlace del correo
+        this.authService.logout();
+        return true;
+      }
       if (this.authService.isTokenExpired()) {
         // Token expirado: mostrar mensaje, cerrar sesión y redirigir a login
         this.authService.logout();
@@ -44,8 +56,8 @@ export class AuthGuard implements CanActivate {
 
     // Si el usuario está logueado (tiene token válido y perfil)
     if (token && perfil) {
-      // Si intenta acceder a login o register, redirigir a inicio
-      if (state.url === '/login' || state.url === '/register') {
+      // Si intenta acceder a login, register o recuperación de contraseña, redirigir a inicio
+      if (ruta === '/login' || ruta === '/register' || esRecuperacion) {
         console.warn('Ya estás logueado. Redirigiendo a inicio.');
         this.router.navigate(['/inicio']);
         return false;

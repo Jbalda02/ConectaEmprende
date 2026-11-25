@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RoadmapComponent } from './roadmap.component';
+import { PROVEEDORES_PRUEBA } from '../../../../testing/proveedores-prueba';
 
 describe('RoadmapComponent', () => {
   let component: RoadmapComponent;
@@ -8,7 +9,8 @@ describe('RoadmapComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RoadmapComponent]
+      imports: [RoadmapComponent],
+      providers: PROVEEDORES_PRUEBA
     })
     .compileComponents();
     

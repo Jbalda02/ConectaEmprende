@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AdminEventoComponent } from './admin-evento.component';
+import { PROVEEDORES_PRUEBA } from '../../../../../testing/proveedores-prueba';
 
 describe('AdminEventoComponent', () => {
   let component: AdminEventoComponent;
@@ -8,7 +9,8 @@ describe('AdminEventoComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AdminEventoComponent]
+      imports: [AdminEventoComponent],
+      providers: PROVEEDORES_PRUEBA
     })
     .compileComponents();
     

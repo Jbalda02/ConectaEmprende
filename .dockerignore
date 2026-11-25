@@ -1,0 +1,23 @@
+# Se instalan y se compilan dentro de la imagen
+node_modules
+dist
+out-tsc
+.angular
+coverage
+tmp
+
+# Control de versiones, editores y documentos que no hacen falta para compilar
+.git
+.gitignore
+.vscode
+.idea
+.editorconfig
+*.md
+*.pdf
+
+# Archivos de entorno locales (nunca dentro de la imagen)
+.env
+.env.*
+
+Dockerfile
+.dockerignore

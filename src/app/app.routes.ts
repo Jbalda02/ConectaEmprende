@@ -25,6 +25,8 @@ import { EvaluacionComponent } from './modules/landing/evaluacion/evaluacion.com
 import { AdminEventoComponent } from './modules/admin/eventoAdmin/admin-evento/admin-evento.component';
 import { ValoracionComponent } from './modules/landing/valoracion/valoracion.component';
 import { AutoevaluacionComponent } from './modules/emprendedor/autoevaluacion/autoevaluacion.component';
+import { RecuperarContrasenaComponent } from './modules/auth/recuperar-contrasena/recuperar-contrasena.component';
+import { RestablecerContrasenaComponent } from './modules/auth/restablecer-contrasena/restablecer-contrasena.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
@@ -33,6 +35,9 @@ export const routes: Routes = [
   // Autenticación
   { path: 'login', component: LoginComponent, canActivate: [AuthGuard] },
   { path: 'register', component: RegisterComponent, canActivate: [AuthGuard] },
+  // Recuperación de contraseña (RF-36). 'restablecer-contrasena' es la ruta del enlace del correo
+  { path: 'recuperar-contrasena', component: RecuperarContrasenaComponent, canActivate: [AuthGuard] },
+  { path: 'restablecer-contrasena', component: RestablecerContrasenaComponent, canActivate: [AuthGuard] },
 
   // Landing pública
   { path: 'inicio', component: InicioComponent },

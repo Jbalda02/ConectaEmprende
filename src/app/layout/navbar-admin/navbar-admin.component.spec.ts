@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NavbarAdminComponent } from './navbar-admin.component';
+import { PROVEEDORES_PRUEBA } from '../../../testing/proveedores-prueba';
 
 describe('NavbarAdminComponent', () => {
   let component: NavbarAdminComponent;
@@ -8,7 +9,8 @@ describe('NavbarAdminComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [NavbarAdminComponent]
+      imports: [NavbarAdminComponent],
+      providers: PROVEEDORES_PRUEBA
     })
     .compileComponents();
     

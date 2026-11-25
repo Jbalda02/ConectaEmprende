@@ -7,9 +7,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../auth.service';
-import { MensajeConfirmacionComponent } from '../../shared/components/mensaje-confirmacion/mensaje-confirmacion.component';
+import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
+
+/** Mismo texto que el backend para `CREDENCIALES_INVALIDAS`; se usa si la respuesta no trae `message` */
+const MENSAJE_CREDENCIALES_INVALIDAS = 'Correo o contraseña incorrectos';
 
 @Component({
   selector: 'app-login',
@@ -22,8 +24,7 @@ import { MensajeConfirmacionComponent } from '../../shared/components/mensaje-co
     MatInputModule,
     MatButtonModule,
     MatIconModule,
-    MatDividerModule,
-    MatDialogModule
+    MatDividerModule
   ],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
@@ -32,17 +33,25 @@ export class LoginComponent {
   loginForm: FormGroup;
   hidePassword = true;
   loading = false;
+  /** Error del último intento de inicio de sesión, visible sobre el botón */
+  errorLogin: string | null = null;
+  /** Aviso recibido al llegar desde otra pantalla (p. ej. tras restablecer la contraseña) */
+  aviso: string | null = null;
 
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private authService: AuthService,
-    private dialog: MatDialog
+    private authService: AuthService
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', Validators.required]
     });
+
+    const aviso = this.router.getCurrentNavigation()?.extras.state?.['aviso'];
+    if (typeof aviso === 'string' && aviso.trim()) {
+      this.aviso = aviso.trim().slice(0, 300);
+    }
   }
 
   get email() {
@@ -65,10 +74,14 @@ export class LoginComponent {
   }
 
   onLogin() {
+    if (this.loading) {
+      return;
+    }
     if (this.loginForm.valid) {
       const { email, password } = this.loginForm.value;
 
       this.loading = true;
+      this.errorLogin = null;
 
       this.authService.login(email, password).subscribe({
         next: (response) => {
@@ -99,21 +112,54 @@ export class LoginComponent {
           });
         },
         error: (err) => {
-          console.error('Error al iniciar sesión:', err);
           this.loading = false;
-
-          this.dialog.open(MensajeConfirmacionComponent, {
-            width: '380px',
-            data: {
-              type: 'error',
-              title: 'Error al iniciar sesión',
-              subtitle: 'Credenciales incorrectas o error del servidor.'
-            }
-          });
+          this.aviso = null;
+          const codigo = leerErrorApi(err).codigo;
+          if (codigo === 'NO_AUTENTICADO' || codigo === 'SESION_EXPIRADA') {
+            localStorage.removeItem('token');
+          }
+          this.errorLogin = this.mensajeErrorLogin(err);
         }
       });
     } else {
       this.loginForm.markAllAsTouched();
     }
+  }
+
+  /**
+   * Errores del login según docs/api/errores.md: 401 `CREDENCIALES_INVALIDAS` (correo inexistente,
+   * contraseña incorrecta o cuenta inactiva, con el mismo mensaje) y 400 `DATOS_INVALIDOS` muestran el
+   * `message` del backend. Sin conexión, 503 y 5xx muestran un mensaje genérico, nunca el texto técnico.
+   */
+  private mensajeErrorLogin(err: unknown): string {
+    const error = leerErrorApi(err);
+
+    if (error.status === 0 || error.status >= 500) {
+      return mensajeErrorInesperado(error);
+    }
+
+    switch (error.codigo) {
+      case 'CREDENCIALES_INVALIDAS':
+        return error.message ?? MENSAJE_CREDENCIALES_INVALIDAS;
+      case 'NO_AUTENTICADO':
+      case 'SESION_EXPIRADA':
+        // Un token viejo en el navegador no debe bloquear un login nuevo
+        return 'Tu sesión anterior ya no es válida. Vuelve a intentarlo.';
+      case 'DATOS_INVALIDOS':
+      case 'SOLICITUD_INVALIDA':
+        return error.message ?? 'Revisa el correo y la contraseña ingresados.';
+    }
+
+    // Respaldo por estado HTTP si el cuerpo no trae `codigo`
+    if (error.status === 401) {
+      return MENSAJE_CREDENCIALES_INVALIDAS;
+    }
+    if (error.status === 400) {
+      return 'Revisa el correo y la contraseña ingresados.';
+    }
+    if (error.status > 400 && error.status < 500 && error.message) {
+      return error.message;
+    }
+    return 'No se pudo iniciar sesión. Inténtalo de nuevo.';
   }
 }

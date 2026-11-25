@@ -1,0 +1,201 @@
+<div
+  class="flex flex-col md:flex-row justify-center items-center min-h-screen px-4 py-8 sm:p-8 gap-8 md:gap-16 max-w-screen-lg mx-auto"
+>
+  <div class="w-full max-w-md min-w-0">
+    <h1 class="text-2xl font-bold mb-2 text-black text-center font-tt">
+      Restablecer contraseña
+    </h1>
+
+    <!-- Antes de leer el token en el navegador (HTML del servidor o prerenderizado) -->
+    <p *ngIf="!listo" class="mt-6 text-sm text-gray-600 text-center" role="status">Cargando...</p>
+
+    <!-- El enlace no sirve: sin token, inválido, vencido o ya usado -->
+    <ng-container *ngIf="avisoEnlace as aviso">
+      <div
+        role="alert"
+        class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 break-words"
+      >
+        <div class="flex items-start gap-2">
+          <mat-icon class="shrink-0 !text-xl !w-5 !h-5" aria-hidden="true">link_off</mat-icon>
+          <div>
+            <h2 class="font-semibold text-base text-red-800">{{ aviso.titulo }}</h2>
+            <p class="mt-1">{{ mensajeEnlace }}</p>
+            <p class="mt-2 text-red-700">{{ aviso.ayuda }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-3">
+        <ng-container *ngIf="estadoEnlace === 'TOKEN_USADO'; else pedirEnlaceNuevo">
+          <a mat-flat-button routerLink="/login" class="w-full cuenta-boton">Ir a iniciar sesión</a>
+          <a mat-stroked-button routerLink="/recuperar-contrasena" class="w-full cuenta-boton-secundario">
+            Solicitar otro enlace
+          </a>
+        </ng-container>
+        <ng-template #pedirEnlaceNuevo>
+          <a mat-flat-button routerLink="/recuperar-contrasena" class="w-full cuenta-boton">
+            Solicitar un enlace nuevo
+          </a>
+          <a mat-stroked-button routerLink="/login" class="w-full cuenta-boton-secundario">
+            Volver a iniciar sesión
+          </a>
+        </ng-template>
+      </div>
+    </ng-container>
+
+    <!-- Respaldo si la redirección al login no se completó -->
+    <div
+      *ngIf="mensajeExito"
+      role="status"
+      class="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800 break-words"
+    >
+      <p class="font-medium">{{ mensajeExito }}</p>
+      <a mat-flat-button routerLink="/login" class="w-full cuenta-boton mt-4">Ir a iniciar sesión</a>
+    </div>
+
+    <!-- Formulario -->
+    <ng-container *ngIf="listo && !estadoEnlace && !mensajeExito">
+      <p class="text-sm text-gray-600 mb-6 text-center">
+        Crea una contraseña nueva para tu cuenta. El enlace del correo sirve una sola vez.
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-4">
+        <!-- Nueva contraseña -->
+        <div>
+          <label for="restablecer-nueva" class="block text-sm font-medium text-gray-700 mb-1">
+            Nueva contraseña
+          </label>
+          <mat-form-field appearance="outline" class="w-full cuenta-field">
+            <input
+              matInput
+              id="restablecer-nueva"
+              [type]="ocultarContrasena ? 'password' : 'text'"
+              autocomplete="new-password"
+              autocapitalize="off"
+              spellcheck="false"
+              formControlName="nuevaContrasena"
+              placeholder="Introduce tu nueva contraseña"
+              [attr.aria-invalid]="mostrarErrorContrasena"
+              aria-describedby="restablecer-nueva-error restablecer-politica"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              class="cuenta-toggle"
+              (click)="ocultarContrasena = !ocultarContrasena"
+              [attr.aria-label]="ocultarContrasena ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+              [attr.aria-pressed]="!ocultarContrasena"
+            >
+              <mat-icon>{{ ocultarContrasena ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+          <p
+            id="restablecer-nueva-error"
+            *ngIf="mostrarErrorContrasena"
+            class="text-xs text-red-500 mt-1 break-words"
+            role="alert"
+          >
+            {{ mensajeErrorContrasena }}
+          </p>
+
+          <!-- Requisitos (misma política que el backend) -->
+          <ul id="restablecer-politica" class="mt-2 space-y-1 text-xs" aria-label="Requisitos de la contraseña">
+            <li class="flex items-center gap-1" [ngClass]="politica.longitudMinima ? 'text-green-700' : 'text-gray-500'">
+              <mat-icon class="!text-base !w-4 !h-4" aria-hidden="true">{{ politica.longitudMinima ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              Al menos {{ longitudMinima }} caracteres
+            </li>
+            <li class="flex items-center gap-1" [ngClass]="politica.letra ? 'text-green-700' : 'text-gray-500'">
+              <mat-icon class="!text-base !w-4 !h-4" aria-hidden="true">{{ politica.letra ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              Al menos una letra
+            </li>
+            <li class="flex items-center gap-1" [ngClass]="politica.numero ? 'text-green-700' : 'text-gray-500'">
+              <mat-icon class="!text-base !w-4 !h-4" aria-hidden="true">{{ politica.numero ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              Al menos un número
+            </li>
+            <li
+              *ngIf="!politica.longitudMaxima"
+              class="flex items-center gap-1 text-red-600"
+            >
+              <mat-icon class="!text-base !w-4 !h-4" aria-hidden="true">cancel</mat-icon>
+              Como máximo {{ bytesMaximos }} caracteres sin tildes (las tildes y la ñ cuentan como 2; los emojis, como 4)
+            </li>
+          </ul>
+        </div>
+
+        <!-- Confirmación -->
+        <div>
+          <label for="restablecer-confirmacion" class="block text-sm font-medium text-gray-700 mb-1">
+            Confirma la nueva contraseña
+          </label>
+          <mat-form-field appearance="outline" class="w-full cuenta-field">
+            <input
+              matInput
+              id="restablecer-confirmacion"
+              [type]="ocultarConfirmacion ? 'password' : 'text'"
+              autocomplete="new-password"
+              autocapitalize="off"
+              spellcheck="false"
+              formControlName="confirmacion"
+              placeholder="Vuelve a escribir la contraseña"
+              [errorStateMatcher]="confirmacionMatcher"
+              [attr.aria-invalid]="mostrarErrorConfirmacion"
+              aria-describedby="restablecer-confirmacion-error"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              class="cuenta-toggle"
+              (click)="ocultarConfirmacion = !ocultarConfirmacion"
+              [attr.aria-label]="ocultarConfirmacion ? 'Mostrar confirmación' : 'Ocultar confirmación'"
+              [attr.aria-pressed]="!ocultarConfirmacion"
+            >
+              <mat-icon>{{ ocultarConfirmacion ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+          <p
+            id="restablecer-confirmacion-error"
+            *ngIf="mostrarErrorConfirmacion"
+            class="text-xs text-red-500 mt-1"
+          >
+            {{ mensajeErrorConfirmacion }}
+          </p>
+        </div>
+
+        <div
+          *ngIf="errorGeneral"
+          role="alert"
+          class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 break-words"
+        >
+          <mat-icon class="shrink-0 !text-xl !w-5 !h-5" aria-hidden="true">error_outline</mat-icon>
+          <span>{{ errorGeneral }}</span>
+        </div>
+
+        <button
+          mat-flat-button
+          type="submit"
+          class="w-full cuenta-boton"
+          [disabled]="enviando"
+          [attr.aria-busy]="enviando"
+        >
+          {{ enviando ? 'Guardando...' : 'Guardar nueva contraseña' }}
+        </button>
+      </form>
+
+      <p class="text-center text-sm text-gray-600 mt-4">
+        ¿El enlace no funciona?
+        <a routerLink="/recuperar-contrasena" class="cuenta-enlace">Solicita uno nuevo</a>
+      </p>
+    </ng-container>
+  </div>
+
+  <!-- Imagen -->
+  <div class="hidden md:flex w-full max-w-lg justify-center">
+    <img
+      src="./assets/img/fotoInicial.png"
+      alt="Equipo de trabajo"
+      class="w-4/5 h-auto rounded-xl shadow-lg object-cover"
+    />
+  </div>
+</div>
