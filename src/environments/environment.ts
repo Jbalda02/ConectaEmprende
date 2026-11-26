@@ -16,6 +16,8 @@ export const environment  = {
     // Sprint 3: catálogos del perfil de emprendedor (RF-02) y consentimiento de IA (RF-38)
     api_catalogos: '/v1/catalogos',
     api_consentimiento_ia: '/v1/consentimiento-ia',
+    // Sprint 4: código QR de valoración de cada emprendimiento (RF-06, RF-07, RF-09)
+    api_qr: '/v1/qr',
     // Aviso de sesión por vencer (RF-39): minutos antes del `exp` del JWT en que aparece el aviso
     sesion_aviso_minutos: 5,
     version: 'development'

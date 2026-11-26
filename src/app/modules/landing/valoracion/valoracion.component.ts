@@ -1,13 +1,15 @@
-import { Component, OnInit, OnDestroy, PLATFORM_ID, Inject } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, switchMap } from 'rxjs';
+import { Subject, takeUntil } from 'rxjs';
 import { Formulario, Pregunta } from '../../../core/types/formulario.types';
 import { FormulariosService } from '../../../core/services/formulario.service';
 import { EmprendimientoService } from '../../../core/services/emprendimiento.service';
 import { ValoracionService } from '../../../core/services/valoracion.service';
 import { OpcionRespuestaRequestDTO } from '../../../core/types/valoracion.types';
+import { EmprendimientoQrService, mensajeErrorQrVisitante } from '../../../core/services/emprendimiento-qr.service';
+import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
 
 @Component({
     selector: 'app-valoracion',
@@ -20,11 +22,15 @@ export class ValoracionComponent implements OnInit, OnDestroy {
     valoracionForm!: FormGroup;
     cargando = true;
     error = '';
+    /** Título del bloque de error: distinto cuando el código QR no se puede usar */
+    tituloError = 'Error al cargar';
     enviando = false;
     enviado = false;
     textoCarga = 'Cargando valoración...';
 
     idEmprendimiento!: number;
+    /** Token del QR escaneado (`/valoracion/qr/:token`, RF-07); null en `/valoracion/:id` */
+    tokenQr: string | null = null;
     tipoFormulario: 'EVALUACION_SERVICIO' | 'EVALUACION_PRODUCTO' = 'EVALUACION_SERVICIO';
     nombreEmprendimiento = '';
 
@@ -38,37 +44,63 @@ export class ValoracionComponent implements OnInit, OnDestroy {
         private formulariosService: FormulariosService,
         private emprendimientoService: EmprendimientoService,
         private valoracionService: ValoracionService,
+        private qrService: EmprendimientoQrService,
         private route: ActivatedRoute,
-        private router: Router,
-        @Inject(PLATFORM_ID) private platformId: Object
+        private router: Router
     ) { }
 
     ngOnInit(): void {
-        // Obtener ID de emprendimiento de los parámetros
-        const id = this.route.snapshot.paramMap.get('id');
-        
-        console.log('ID recibido en valoración:', id);
-        
-        // Solo acceder a window en el navegador
-        if (isPlatformBrowser(this.platformId)) {
-            console.log('URL actual:', window.location.href);
+        // Acceso por código QR (RF-07): el token se resuelve al emprendimiento en el backend
+        const token = this.route.snapshot.paramMap.get('token');
+        if (token !== null) {
+            this.resolverTokenQr(token);
+            return;
         }
 
+        const id = this.route.snapshot.paramMap.get('id');
         if (!id || isNaN(+id)) {
             this.error = 'ID de emprendimiento no válido';
             this.cargando = false;
-            console.error('ID inválido:', id);
             return;
         }
 
         this.idEmprendimiento = +id;
+        this.cargarEmprendimiento();
+    }
 
-        // Cargar información del emprendimiento
+    private resolverTokenQr(token: string): void {
+        this.tokenQr = token.trim();
+        if (!this.tokenQr) {
+            this.mostrarErrorQr('Este código QR no es válido.');
+            return;
+        }
+        this.qrService.resolverToken(this.tokenQr)
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe({
+                next: ({ idEmprendimiento }) => {
+                    const id = Number(idEmprendimiento);
+                    if (!Number.isInteger(id) || id <= 0) {
+                        this.mostrarErrorQr(mensajeErrorInesperado({ status: 500, codigo: null, message: null, correlationId: null }));
+                        return;
+                    }
+                    this.idEmprendimiento = id;
+                    this.cargarEmprendimiento();
+                },
+                error: (err) => this.mostrarErrorQr(mensajeErrorQrVisitante(err))
+            });
+    }
+
+    private mostrarErrorQr(mensaje: string): void {
+        this.tituloError = 'Código QR no disponible';
+        this.error = mensaje;
+        this.cargando = false;
+    }
+
+    private cargarEmprendimiento(): void {
         this.emprendimientoService.obtenerEmprendimientoPublico(this.idEmprendimiento)
             .pipe(takeUntil(this._unsubscribeAll))
             .subscribe({
                 next: (emprendimiento) => {
-                    console.log('Emprendimiento cargado:', emprendimiento);
                     this.nombreEmprendimiento = emprendimiento.nombreComercial || '';
                     
                     // Determinar el tipo de formulario basado en el tipo de emprendimiento
@@ -81,17 +113,12 @@ export class ValoracionComponent implements OnInit, OnDestroy {
                     } else {
                         // Por defecto, si no está claro, usar servicio
                         this.tipoFormulario = 'EVALUACION_SERVICIO';
-                        console.warn('Tipo de emprendimiento no reconocido:', tipoEmprendimiento);
                     }
-
-                    console.log('Tipo de emprendimiento:', tipoEmprendimiento);
-                    console.log('Formulario a cargar:', this.tipoFormulario);
 
                     // Ahora cargar el formulario correspondiente
                     this.cargarFormulario();
                 },
-                error: (err) => {
-                    console.error('Error al cargar emprendimiento:', err);
+                error: () => {
                     this.error = 'No se pudo cargar la información del emprendimiento';
                     this.cargando = false;
                 }
@@ -187,7 +214,7 @@ export class ValoracionComponent implements OnInit, OnDestroy {
         const respuestas: OpcionRespuestaRequestDTO[] = this.formularioData!.preguntas.map(pregunta => {
             const valor = this.valoracionForm.get(`pregunta_${pregunta.idPregunta}`)?.value;
             
-            return {
+            const respuesta: OpcionRespuestaRequestDTO = {
                 idEmprendimiento: this.idEmprendimiento,
                 idRespuesta: null,
                 idRespuestaValoracion: null,
@@ -196,16 +223,19 @@ export class ValoracionComponent implements OnInit, OnDestroy {
                 valorescala: valor,
                 tipoFormulario: this.tipoFormulario
             };
+            // Valoración por QR: el backend valida que todas las respuestas traigan el mismo token y que
+            // este resuelva a este emprendimiento; no lo guarda (docs/api/qr.md, sección 4)
+            if (this.tokenQr) {
+                respuesta.tokenQr = this.tokenQr;
+            }
+            return respuesta;
         });
-
-        console.log('Payload a enviar:', respuestas);
 
         // Enviar al backend
         this.valoracionService.guardarRespuestas(respuestas)
             .pipe(takeUntil(this._unsubscribeAll))
             .subscribe({
-                next: (response) => {
-                    console.log('Valoración guardada exitosamente:', response);
+                next: () => {
                     this.enviado = true;
                     this.enviando = false;
                     
@@ -214,11 +244,25 @@ export class ValoracionComponent implements OnInit, OnDestroy {
                     }, 2000);
                 },
                 error: (err) => {
-                    console.error('Error al enviar valoración:', err);
-                    this.error = 'Error al enviar la valoración. Por favor, intenta nuevamente.';
+                    this.error = this.mensajeErrorEnvio(err);
                     this.enviando = false;
                 }
             });
+    }
+
+    /** Mensaje al fallar el envío; si el QR dejó de valer entre el escaneo y el envío, lo dice */
+    private mensajeErrorEnvio(err: unknown): string {
+        const api = leerErrorApi(err);
+        if (this.tokenQr && (api.status === 410 || api.status === 404)) {
+            return mensajeErrorQrVisitante(err);
+        }
+        if (api.status >= 400 && api.status < 500 && api.message) {
+            return api.message;
+        }
+        if (api.status === 0 || api.status >= 500) {
+            return mensajeErrorInesperado(api);
+        }
+        return 'Error al enviar la valoración. Por favor, intenta nuevamente.';
     }
 
     obtenerEtiquetaEscala(pregunta: Pregunta, valor: number): string {

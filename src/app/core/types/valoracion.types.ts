@@ -6,6 +6,8 @@ export interface OpcionRespuestaRequestDTO {
     idsOpciones: number[] | null;
     valorescala: number | null;
     tipoFormulario: string; // 'AUTOEVALUACION' | 'EVALUACION_SERVICIO' | 'EVALUACION_PRODUCTO'
+    /** Token del QR escaneado (docs/api/qr.md). Solo en la valoración por QR; si no, se omite */
+    tokenQr?: string;
 }
 
 export interface ListadoAutoevaluacionDTO {

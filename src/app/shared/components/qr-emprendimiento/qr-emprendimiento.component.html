@@ -1,0 +1,66 @@
+<div class="qr-emprendimiento flex flex-col items-center text-center gap-4 w-full min-w-0">
+
+	<!-- Cargando -->
+	<div *ngIf="cargando" class="qr-cargando flex flex-col items-center py-6" role="status">
+		<svg class="animate-spin h-8 w-8 text-orange-500 mb-2" xmlns="http://www.w3.org/2000/svg" fill="none"
+			viewBox="0 0 24 24" aria-hidden="true">
+			<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+			<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+		</svg>
+		<p class="text-sm text-gray-600">Generando código QR...</p>
+	</div>
+
+	<!-- Imagen -->
+	<ng-container *ngIf="imagen && !cargando">
+		<img [src]="imagen" alt="Código QR de valoración del emprendimiento"
+			class="qr-imagen w-56 h-56 max-w-full border-4 border-white rounded-lg shadow-lg bg-white" />
+		<a *ngIf="enlace" [href]="enlace" target="_blank" rel="noopener"
+			class="qr-enlace inline-flex items-center justify-center min-h-[44px] px-2 text-sm text-blue-700 underline break-all max-w-full">
+			Abrir formulario de valoración
+		</a>
+	</ng-container>
+
+	<!-- Avisos y errores -->
+	<p *ngIf="aviso" class="qr-aviso text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2 w-full"
+		role="status">{{ aviso }}</p>
+	<p *ngIf="error" class="qr-error text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 w-full"
+		role="alert">{{ error }}</p>
+
+	<!-- Acciones -->
+	<div *ngIf="imagen && !cargando && !confirmandoRegeneracion" class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+		<button type="button" (click)="descargar()" [disabled]="descargando"
+			class="qr-descargar min-h-[44px] px-5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
+			{{ descargando ? 'Preparando...' : 'Descargar QR' }}
+		</button>
+		<button type="button" (click)="pedirRegeneracion()"
+			class="qr-regenerar min-h-[44px] px-5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold">
+			Regenerar QR
+		</button>
+	</div>
+
+	<!-- Reintentar si no se pudo obtener -->
+	<button *ngIf="error && !imagen && !cargando" type="button" (click)="cargar()"
+		class="qr-reintentar min-h-[44px] px-5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold">
+		Reintentar
+	</button>
+
+	<!-- Confirmación de regeneración -->
+	<div *ngIf="confirmandoRegeneracion" class="qr-confirmacion w-full bg-amber-50 border border-amber-300 rounded-lg p-4 text-left"
+		role="alertdialog" aria-labelledby="qr-confirmacion-titulo">
+		<p id="qr-confirmacion-titulo" class="text-sm font-semibold text-amber-900 mb-1">¿Regenerar el código QR?</p>
+		<p class="text-sm text-amber-900 mb-4">
+			El código QR anterior dejará de funcionar, también el que ya tengas impreso o compartido.
+			Tendrás que descargar e imprimir el nuevo.
+		</p>
+		<div class="flex flex-col sm:flex-row gap-3">
+			<button type="button" (click)="confirmarRegeneracion()" [disabled]="regenerando"
+				class="qr-confirmar min-h-[44px] px-5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
+				{{ regenerando ? 'Regenerando...' : 'Sí, regenerar' }}
+			</button>
+			<button type="button" (click)="cancelarRegeneracion()" [disabled]="regenerando"
+				class="qr-cancelar min-h-[44px] px-5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold">
+				Cancelar
+			</button>
+		</div>
+	</div>
+</div>

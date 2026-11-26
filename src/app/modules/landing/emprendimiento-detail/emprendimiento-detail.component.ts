@@ -5,12 +5,13 @@ import { NavbarComponent } from '../../../layout/navbar/navbar.component';
 import { FooterComponent } from '../../../layout/footer/footer.component';
 import { EmprendimientoPublico } from '../../../core/types/emprendimiento.types';
 import { EmprendimientoService } from '../../../core/services/emprendimiento.service';
-import { EnvironmentService } from '../../../core/services/environment.service';
+import { AuthService } from '../../auth/auth.service';
+import { QrEmprendimientoComponent } from '../../../shared/components/qr-emprendimiento/qr-emprendimiento.component';
 
 @Component({
   selector: 'app-emprendimiento-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule, NavbarComponent, FooterComponent],
+  imports: [CommonModule, RouterModule, NavbarComponent, FooterComponent, QrEmprendimientoComponent],
   templateUrl: './emprendimiento-detail.component.html',
 })
 export class EmprendimientoDetailComponent implements OnInit {
@@ -19,7 +20,11 @@ export class EmprendimientoDetailComponent implements OnInit {
   cargando = true;
   error: string | null = null;
 
-  qrCodeUrl = '';
+  /**
+   * El código QR de valoración solo lo ve el dueño del emprendimiento o un administrador (RF-06,
+   * RF-09). Se decide en el navegador con el perfil local; el backend vuelve a validarlo (403).
+   */
+  puedeVerQr = false;
   esStartup = false;
   textoCarga = 'Cargando emprendimiento...';
 
@@ -34,7 +39,7 @@ export class EmprendimientoDetailComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private emprendimientoService: EmprendimientoService,
-    private environmentService: EnvironmentService
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
@@ -66,13 +71,8 @@ export class EmprendimientoDetailComponent implements OnInit {
         const tipo = data?.nombreTipoEmprendimiento?.toLowerCase() || '';
         this.esStartup = tipo.includes('startup');
 
-        // Generar QR siempre para poder evaluar. En SSR no hay origen público: el QR se
-        // genera al hidratar en el navegador, con la URL real de la app.
-        const evaluacionUrl = this.environmentService.getUrlPublica(`valoracion/${id}`);
-
-        this.qrCodeUrl = evaluacionUrl
-          ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(evaluacionUrl)}`
-          : '';
+        // En SSR no hay perfil local: el QR aparece al hidratar en el navegador
+        this.puedeVerQr = this.esDuenoOAdministrador(data);
 
         this.cargando = false;
       },
@@ -82,6 +82,21 @@ export class EmprendimientoDetailComponent implements OnInit {
         this.cargando = false;
       }
     });
+  }
+
+  /** Dueño del emprendimiento o administrador, con sesión iniciada */
+  private esDuenoOAdministrador(emprendimiento: EmprendimientoPublico | null): boolean {
+    if (!emprendimiento || !this.authService.getToken()) {
+      return false;
+    }
+    const perfil = this.authService.getPerfilLocal();
+    if (!perfil) {
+      return false;
+    }
+    if (perfil.nombreRol === 'ADMINISTRADOR') {
+      return true;
+    }
+    return perfil.id != null && emprendimiento.usuarioId != null && Number(perfil.id) === Number(emprendimiento.usuarioId);
   }
 
   /**

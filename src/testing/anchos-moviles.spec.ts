@@ -12,6 +12,9 @@ import { SeccionPersonalComponent } from '../app/modules/emprendedor/gestion-emp
 import { ConsentimientoIaDialogComponent } from '../app/shared/components/consentimiento-ia-dialog/consentimiento-ia-dialog.component';
 import { AdminCatalogosComponent } from '../app/modules/admin/admin-catalogos/admin-catalogos.component';
 import { EmprendimientoDetailComponent } from '../app/modules/landing/emprendimiento-detail/emprendimiento-detail.component';
+import { ValoracionComponent } from '../app/modules/landing/valoracion/valoracion.component';
+import { CardsComponent } from '../app/layout/cards/cards.component';
+import { MENSAJE_410_ESCANEO, TOKEN_QR, errorApi, esperarHasta, formularioServicioPrueba } from './qr-prueba';
 
 /**
  * RNF-01 en las vistas nuevas del Sprint 3: a 360, 390 y 430 px, sin desplazamiento horizontal y con
@@ -25,6 +28,8 @@ const ANCHOS = [360, 390, 430];
 for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${anchoObjetivo} px`, () => {
   let http: HttpTestingController;
   let anchoOriginal = '';
+  /** La resolución del token del QR responde 410 */
+  let qrNoDisponible = false;
 
   beforeEach(() => {
     if (!marco) {
@@ -66,6 +71,16 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
             { id: 1, nombre: 'Turismo, hotelería y gastronomía', descripcion: 'Una descripción larga para comprobar que el texto se ajusta al ancho del teléfono sin salirse', orden: 12, activo: true },
             { id: 2, nombre: 'Otro', descripcion: null, orden: 15, activo: false }
           ]);
+        } else if (url.includes('/v1/qr/emprendimiento/')) {
+          peticion.flush({ token: TOKEN_QR });
+        } else if (url.includes('/v1/qr/')) {
+          if (qrNoDisponible) {
+            peticion.flush(errorApi(410, 'QR_NO_DISPONIBLE', MENSAJE_410_ESCANEO), { status: 410, statusText: 'Gone' });
+          } else {
+            peticion.flush({ idEmprendimiento: 1 });
+          }
+        } else if (url.includes('/v1/formularios/tipo/')) {
+          peticion.flush(formularioServicioPrueba());
         } else if (url.includes('/publico')) {
           peticion.flush({
             id: 1, nombreComercial: 'Cafetería artesanal del puerto', anioCreacion: '2024', activoEmprendimiento: true,
@@ -127,6 +142,7 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
   afterEach(() => {
     http?.verify();
     localStorage.clear();
+    qrNoDisponible = false;
     if (marco) {
       marco.style.width = anchoOriginal;
     }
@@ -155,5 +171,62 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
     const contenido = raiz.querySelector('.emprendedor-publico') as HTMLElement;
     expect(contenido).not.toBeNull();
     revisar(contenido, 'EmprendimientoDetail (foto)');
+  });
+
+  // Sprint 4: valoración por QR (RF-07) y QR del dueño (RF-06, RF-09). La ruta de prueba devuelve '1'
+  // para cualquier parámetro, así que ValoracionComponent la trata como el token del QR
+  it('valoración abierta desde el código QR', async () => {
+    const raiz = await montar(ValoracionComponent);
+    expect(raiz.querySelector('form')).withContext('formulario de valoración').not.toBeNull();
+    revisar(raiz, 'Valoracion (QR)');
+  });
+
+  it('código QR no disponible (410)', async () => {
+    qrNoDisponible = true;
+    const raiz = await montar(ValoracionComponent);
+    expect(raiz.textContent).toContain(MENSAJE_410_ESCANEO);
+    revisar(raiz, 'Valoracion (QR 410)');
+  });
+
+  it('enlace "Califica este emprendimiento" del detalle público', async () => {
+    const raiz = await montar(EmprendimientoDetailComponent);
+    const seccion = raiz.querySelector('.detalle-valorar') as HTMLElement;
+    expect(seccion).not.toBeNull();
+    revisar(seccion, 'EmprendimientoDetail (valorar)');
+    const enlace = seccion.querySelector('a') as HTMLElement;
+    expect(Math.round(enlace.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  });
+
+  it('sección del QR en el detalle, vista por el dueño', async () => {
+    let fixture: ComponentFixture<EmprendimientoDetailComponent> | undefined;
+    const raiz = await montar(EmprendimientoDetailComponent, (f) => {
+      fixture = f;
+      localStorage.setItem('token', 'jwt-de-prueba');
+      localStorage.setItem('perfil', JSON.stringify({ id: 7, nombre: 'Ana', nombreRol: 'EMPRENDEDOR' }));
+    });
+    responderTodo();
+    await esperarHasta(() => !!raiz.querySelector('.qr-imagen') || (fixture!.detectChanges(), false));
+    fixture!.detectChanges();
+    const seccion = raiz.querySelector('.detalle-qr') as HTMLElement;
+    expect(seccion).not.toBeNull();
+    revisar(seccion, 'EmprendimientoDetail (QR)');
+    (seccion.querySelector('.qr-regenerar') as HTMLButtonElement).click();
+    fixture!.detectChanges();
+    revisar(seccion, 'EmprendimientoDetail (confirmar regeneración)');
+  });
+
+  it('panel del QR en la tarjeta del dueño', async () => {
+    let fixture: ComponentFixture<CardsComponent> | undefined;
+    const raiz = await montar(CardsComponent, (f) => {
+      fixture = f;
+      f.componentRef.setInput('items', [{ id: 1, title: 'Cafetería artesanal del puerto', image: IMAGEN_PRUEBA, status: 'Aprobado' }]);
+      f.componentRef.setInput('mostrarQr', true);
+    });
+    (raiz.querySelector('.card-qr') as HTMLButtonElement).click();
+    fixture!.detectChanges();
+    responderTodo();
+    await esperarHasta(() => !!raiz.querySelector('.qr-imagen') || (fixture!.detectChanges(), false));
+    fixture!.detectChanges();
+    revisar(raiz.querySelector('.card-qr-panel > div') as HTMLElement, 'Cards (panel QR)');
   });
 });

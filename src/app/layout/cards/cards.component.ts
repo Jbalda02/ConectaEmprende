@@ -1,7 +1,7 @@
 import { Component, Input, Output, EventEmitter, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { EnvironmentService } from '../../core/services/environment.service';
+import { QrEmprendimientoComponent } from '../../shared/components/qr-emprendimiento/qr-emprendimiento.component';
 
 export interface CardItem {
   id: number;
@@ -21,7 +21,7 @@ export interface CardItem {
 @Component({
   selector: 'app-cards',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, QrEmprendimientoComponent],
   templateUrl: './cards.component.html',
   styleUrls: ['./cards.component.css']
 })
@@ -40,11 +40,13 @@ export class CardsComponent {
   @Input() showLocation = true;
   @Input() ctaLabel = 'Descubrir';
   @Input() showRoadmapButton = false;  // Nuevo: controla si se muestra el botón Roadmap
-  @Input() downLoadQrCode: boolean = true;
+  /**
+   * Muestra el botón del código QR de valoración en las tarjetas aprobadas (RF-06, RF-09). Solo para
+   * la sección del dueño: el QR no se muestra al visitante público (el backend responde 403).
+   */
+  @Input() mostrarQr = false;
   @Input() roadmapLabel = 'Roadmap';   // Nuevo: texto del botón Roadmap
   @Input() showStatus = false;
-  // Base de la URL del QR. Vacío = origen real de la app en el navegador (RF-27)
-  @Input() baseUrlForQR: string = '';
   // NUEVO: Control para cards de altura fija (específico para eventos)
   @Input() fixedHeightCards: boolean = false;
 
@@ -54,7 +56,8 @@ export class CardsComponent {
 
   currentPage = 1;
 
-  constructor(private environmentService: EnvironmentService) {}
+  /** Tarjeta cuyo código QR está abierto en el panel */
+  qrAbierto: CardItem | null = null;
 
   get totalPages(): number {
     return Math.max(1, Math.ceil((this.items?.length || 0) / this.pageSize));
@@ -92,61 +95,12 @@ export class CardsComponent {
       || item?.rawStatus === 'RECHAZADO';
   }
 
-  async downloadQR(item: CardItem, event?: Event): Promise<void> {
-    if (event) {
-      event.stopPropagation();
-    }
-
-    try {
-      // Generar URL del QR
-      const qrUrl = this.getQRCodeUrl(item);
-      
-      if (!qrUrl) {
-        console.error('No se pudo generar la URL del QR');
-        return;
-      }
-
-      const response = await fetch(qrUrl);
-      const blob = await response.blob();
-      
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `QR_${this.fileName(item.title)}.png`;
-      
-      document.body.appendChild(link);
-      link.click();
-      
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      
-    } catch (error) {
-      console.error('Error al descargar el QR:', error);
-      alert('Error al descargar el código QR. Por favor, intenta nuevamente.');
-    }
+  abrirQr(item: CardItem, event?: Event): void {
+    event?.stopPropagation();
+    this.qrAbierto = item;
   }
 
-
-  private getQRCodeUrl(item: CardItem): string {
-    const ruta = `valoracion/${item.id}`;
-    const base = this.baseUrlForQR.trim().replace(/\/+$/, '');
-    // Sin barras dobles entre la base y la ruta
-    const evaluacionUrl = base
-      ? `${base}/${ruta}`
-      : this.environmentService.getUrlPublica(ruta);
-
-    if (!evaluacionUrl) {
-      console.warn('No hay URL pública del frontend para generar el QR');
-      return '';
-    }
-
-    return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(evaluacionUrl)}`;
-  }
-
-  private fileName(name: string): string {
-    return name
-      .replace(/[^a-zA-Z0-9\s]/g, '')
-      .replace(/\s+/g, '_')
-      .substring(0, 50);
+  cerrarQr(): void {
+    this.qrAbierto = null;
   }
 }

@@ -14,6 +14,10 @@ import { FormulariosService } from '../../../core/services/formulario.service';
 import { ValoracionService } from '../../../core/services/valoracion.service';
 import { OpcionRespuestaRequestDTO } from '../../../core/types/valoracion.types';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
+import { AuthService } from '../../auth/auth.service';
+import { SesionService } from '../../../core/services/sesion.service';
+import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
+import { MENSAJE_SESION_EXPIRADA } from '../../../core/types/sesion.types';
 
 @Component({
     selector: 'app-autoevaluacion',
@@ -40,7 +44,11 @@ export class AutoevaluacionComponent implements OnInit, OnDestroy {
     
     idEmprendimiento: number;
     idRespuestaValoracion: number;
-    
+
+    /** Error al enviar, para mostrarlo al usuario (403 con el message del backend, etc.) */
+    errorEnvio = '';
+    enviando = false;
+
     private _unsubscribeAll: Subject<any> = new Subject<any>();
 
     constructor(
@@ -49,6 +57,8 @@ export class AutoevaluacionComponent implements OnInit, OnDestroy {
         private _formBuilder: FormBuilder,
         private _route: ActivatedRoute,
         private _router: Router,
+        private _authService: AuthService,
+        private _sesionService: SesionService,
         @Optional() @Inject(MAT_DIALOG_DATA) public data: { idEmprendimiento: number, idRespuestaValoracion: number },
         @Optional() public dialogRef: MatDialogRef<AutoevaluacionComponent>
     ) {
@@ -174,14 +184,13 @@ export class AutoevaluacionComponent implements OnInit, OnDestroy {
             };
         });
 
-        console.log('Enviando respuestas:', respuestasArray);
-        
+        this.enviando = true;
+        this.errorEnvio = '';
         this._valoracionService.guardarRespuestas(respuestasArray)
             .pipe(takeUntil(this._unsubscribeAll))
             .subscribe({
-                next: (response) => {
-                    console.log('Respuestas guardadas exitosamente:', response);
-                    
+                next: () => {
+                    this.enviando = false;
                     // Cerrar el diálogo si está en modo diálogo
                     if (this.dialogRef) {
                         this.dialogRef.close({ success: true });
@@ -191,10 +200,38 @@ export class AutoevaluacionComponent implements OnInit, OnDestroy {
                     }
                 },
                 error: (error) => {
-                    console.error('Error al guardar respuestas:', error);
-                    // Aquí puedes mostrar un mensaje de error al usuario
+                    this.enviando = false;
+                    this.alFallarEnvio(error);
                 }
             });
+    }
+
+    /**
+     * 401: la sesión no existe o venció; se cierra y se va al login con el aviso. 403: la sesión es de
+     * otro usuario; se muestra el message del backend (docs/api/qr.md, 4.2).
+     */
+    private alFallarEnvio(error: unknown): void {
+        const api = leerErrorApi(error);
+        if (api.status === 401) {
+            this._authService.logout();
+            this.dialogRef?.close();
+            const aviso = api.codigo === 'SESION_EXPIRADA' && api.message
+                ? api.message
+                : (api.codigo === 'NO_AUTENTICADO' ? 'Inicia sesión para enviar la autoevaluación.' : MENSAJE_SESION_EXPIRADA);
+            this._sesionService.irAlLoginPorVencimiento(aviso);
+            return;
+        }
+        if (api.status === 403) {
+            this.errorEnvio = api.message ?? 'No tienes permiso para responder la autoevaluación de este emprendimiento.';
+            return;
+        }
+        if (api.status >= 400 && api.status < 500 && api.message) {
+            this.errorEnvio = api.message;
+            return;
+        }
+        this.errorEnvio = api.status >= 400 && api.status < 500
+            ? 'No se pudo enviar la autoevaluación. Revisa tus respuestas e inténtalo de nuevo.'
+            : mensajeErrorInesperado(api);
     }
 
     get progreso(): number {

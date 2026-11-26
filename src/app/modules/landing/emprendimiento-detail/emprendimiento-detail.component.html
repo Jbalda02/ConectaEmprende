@@ -257,22 +257,29 @@
 				</div>
 			</section>
 
-			<!-- SECCIÓN DE EVALUACIÓN -->
-			<div *ngIf="qrCodeUrl"
-				class="bg-gradient-to-br from-orange-50 to-blue-50 rounded-xl shadow-sm p-8 mt-6 text-center">
-				<h2 class="text-2xl font-bold text-[#ED6C1C] mb-4">
-					🌟 Califica nuestro emprendimiento
-				</h2>
+			<!-- VALORACIÓN: entrada para todos los visitantes de un emprendimiento publicado (sin QR) -->
+			<section *ngIf="emprendimiento.estadoEmprendimiento === 'PUBLICADO'"
+				class="detalle-valorar bg-white rounded-xl shadow-sm p-4 sm:p-6 text-center">
+				<h2 class="text-xl font-bold text-[#276BC7] mb-2">¿Conoces este emprendimiento?</h2>
+				<p class="text-sm text-gray-600 mb-4">Tu opinión le ayuda a mejorar. Responder toma menos de un minuto.</p>
+				<a [routerLink]="['/valoracion', emprendimiento.id]"
+					class="detalle-valorar-enlace inline-flex items-center justify-center min-h-[44px] w-full sm:w-auto px-6 rounded-lg bg-[#ED6C1C] hover:bg-orange-600 text-white text-sm font-semibold">
+					Califica este emprendimiento
+				</a>
+			</section>
 
-				<p class="text-gray-600 mb-6">
-					Escanea el código QR para valorar este emprendimiento
+			<!-- CÓDIGO QR DE VALORACIÓN: solo el dueño o un administrador (RF-06, RF-09) -->
+			<section *ngIf="puedeVerQr" class="detalle-qr bg-gradient-to-br from-orange-50 to-blue-50 rounded-xl shadow-sm p-4 sm:p-8 mt-6 text-center">
+				<h2 class="text-xl sm:text-2xl font-bold text-[#ED6C1C] mb-2">Código QR de valoración</h2>
+				<p class="text-sm sm:text-base text-gray-600 mb-6">
+					Imprímelo y colócalo en tu local o stand: tus clientes lo escanean para valorar el emprendimiento.
+					Solo tú y los administradores ven esta sección.
 				</p>
-
-				<div class="flex justify-center">
-					<img [src]="qrCodeUrl" alt="QR Code de Evaluación"
-						class="w-64 h-64 border-4 border-white rounded-lg shadow-lg">
+				<div class="max-w-md mx-auto">
+					<app-qr-emprendimiento [emprendimientoId]="emprendimiento.id"
+						[nombre]="emprendimiento.nombreComercial"></app-qr-emprendimiento>
 				</div>
-			</div>
+			</section>
 
 		</div>
 	</div>

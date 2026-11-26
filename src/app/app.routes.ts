@@ -18,6 +18,7 @@ import { RoadmapComponent } from './modules/landing/roadmap/roadmap.component';
 import { AdminAutoevaluacionComponent } from './modules/admin/admin-autoevaluacion/admin-autoevaluacion.component';
 import { RoleGuard } from './core/services/role.guard';
 import { AuthGuard } from './core/services/auth.guard';
+import { SesionGuard } from './core/services/sesion.guard';
 import { AccesoDenegadoComponent } from './shared/components/acceso-denegado/acceso-denegado.component';
 import { AdminSolicitudesComponent } from './modules/admin/admin-solicitudes/admin-solicitudes.component';
 import { EmprendimientoDetailComponent } from './modules/landing/emprendimiento-detail/emprendimiento-detail.component';
@@ -50,9 +51,15 @@ export const routes: Routes = [
   { path: 'blog/:id', component: BlogDetailComponent },
   { path: 'eventos', component: EventosComponent },
   { path: 'eventos/:id', component: EventoDetailComponent },
+  // Valoración por código QR (RF-07): el token se resuelve con GET /v1/qr/{token}
+  { path: 'valoracion/qr/:token', component: ValoracionComponent },
   { path: 'valoracion/:id', component: ValoracionComponent },
   {path: 'roadmap', component: RoadmapComponent},
-  { path: 'autoevaluacion/:idEmprendimiento/:idRespuestaValoracion', component: AutoevaluacionComponent },
+  // Exige sesión: el backend solo acepta la autoevaluación del dueño o de un administrador (docs/api/qr.md, 4.2)
+  {
+    path: 'autoevaluacion/:idEmprendimiento/:idRespuestaValoracion', component: AutoevaluacionComponent,
+    canActivate: [SesionGuard], data: { avisoLogin: 'Inicia sesión para responder la autoevaluación de tu emprendimiento.' }
+  },
 
 
 

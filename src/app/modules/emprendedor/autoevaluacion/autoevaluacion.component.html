@@ -73,6 +73,10 @@
 			</mat-card-content>
 		</mat-card>
 
+		<!-- Error al enviar -->
+		<p *ngIf="errorEnvio" class="autoevaluacion-error mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3"
+			role="alert">{{ errorEnvio }}</p>
+
 		<!-- Botones de acción -->
 		<div class="flex justify-end gap-4">
 			<!-- Botón Cancelar (solo visible en modo dialog) -->
@@ -82,7 +86,7 @@
 			</button>
 
 			<!-- Botón Siguiente/Finalizar -->
-			<button mat-raised-button color="warn" [disabled]="!respuestaForm.valid" (click)="siguiente()"
+			<button mat-raised-button color="warn" [disabled]="!respuestaForm.valid || enviando" (click)="siguiente()"
 				class="px-8 py-3 text-lg font-medium">
 				{{ esUltimaPregunta ? 'Finalizar' : 'Siguiente' }}
 				<mat-icon class="ml-2">arrow_forward</mat-icon>
