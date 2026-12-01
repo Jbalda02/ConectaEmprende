@@ -1,0 +1,106 @@
+<div class="min-h-screen flex flex-col bg-white">
+	<app-navbar></app-navbar>
+
+	<main class="mis-roadmaps flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-w-0">
+		<a routerLink="/emprendedor/gestion"
+			class="inline-flex items-center min-h-[44px] text-sm text-gray-600 hover:text-gray-900 mb-2">
+			&larr; Volver a mi gestión
+		</a>
+
+		<header class="mb-6">
+			<h1 class="text-2xl sm:text-3xl font-bold text-[#276BC7]">Mis roadmaps</h1>
+			<p class="text-sm text-gray-600 mt-1">
+				El avance de cada emprendimiento se actualiza solo cuando se cumplen los hitos que el sistema puede
+				verificar, como recibir valoraciones o publicar tu emprendimiento.
+			</p>
+		</header>
+
+		<div *ngIf="cargando" class="flex flex-col items-center py-16" role="status">
+			<svg class="animate-spin h-10 w-10 text-orange-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none"
+				viewBox="0 0 24 24" aria-hidden="true">
+				<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+				<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+			</svg>
+			<p class="text-sm text-gray-600">Cargando tus roadmaps...</p>
+		</div>
+
+		<div *ngIf="error && !cargando" class="mis-roadmaps-error bg-red-50 border border-red-200 rounded-xl p-6 text-center" role="alert">
+			<p class="text-sm text-red-700 mb-4">{{ error }}</p>
+			<button type="button" (click)="cargar()"
+				class="min-h-[44px] px-5 rounded-lg border border-red-300 text-red-800 hover:bg-red-100 text-sm font-semibold">
+				Reintentar
+			</button>
+		</div>
+
+		<ng-container *ngIf="datos && !cargando && !error">
+			<section *ngIf="hayAvanceGlobal" class="mis-roadmaps-global border border-gray-200 rounded-xl p-4 sm:p-5 mb-6"
+				aria-labelledby="titulo-avance-global">
+				<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-2">
+					<h2 id="titulo-avance-global" class="text-base font-semibold text-gray-900">Avance global</h2>
+					<span class="text-sm text-gray-700 whitespace-nowrap">
+						<strong>{{ textoPorcentaje(datos.avanceGlobal) }} %</strong>
+						<span class="text-gray-500"> · {{ datos.avanceGlobal.completadas }} de {{ datos.avanceGlobal.totalTareas }} tareas</span>
+					</span>
+				</div>
+				<div class="h-4 w-full rounded-full bg-gray-200 overflow-hidden" role="progressbar"
+					aria-label="Avance global de tus roadmaps" aria-valuemin="0" aria-valuemax="100"
+					[attr.aria-valuenow]="porcentaje(datos.avanceGlobal)">
+					<div class="h-full rounded-full bg-green-600" [style.width.%]="porcentaje(datos.avanceGlobal)"></div>
+				</div>
+			</section>
+
+			<p *ngIf="!datos.emprendimientos.length" class="mis-roadmaps-vacio text-sm text-gray-600 border border-gray-200 rounded-xl p-6 text-center">
+				Aún no tienes emprendimientos. Registra uno desde tu gestión para generar su roadmap.
+			</p>
+
+			<ul class="space-y-4">
+				<li *ngFor="let item of datos.emprendimientos" class="mis-roadmaps-item border border-gray-200 rounded-xl p-4 sm:p-5 min-w-0">
+					<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+						<h2 class="text-lg font-bold text-gray-900 break-words min-w-0">{{ item.nombreEmprendimiento }}</h2>
+						<span *ngIf="item.estadoEmprendimiento" class="text-xs text-gray-500">{{ textoEstado(item.estadoEmprendimiento) }}</span>
+					</div>
+
+					<ng-container *ngIf="item.roadmap as roadmap; else sinRoadmap">
+						<p class="text-xs mt-1">
+							<span class="inline-block px-2 py-0.5 rounded-full font-semibold"
+								[ngClass]="roadmap.degradado || roadmap.origen === 'PLANTILLA' ? 'bg-amber-100 text-amber-900' : (roadmap.origen === 'HEREDADO' ? 'bg-gray-100 text-gray-800' : 'bg-blue-100 text-blue-900')">
+								{{ textoOrigen(item) }}
+							</span>
+							<span *ngIf="roadmap.origen !== 'HEREDADO'" class="text-gray-500"> · Versión {{ roadmap.version }}</span>
+						</p>
+
+						<div *ngIf="roadmap.origen !== 'HEREDADO' && roadmap.avance as avance" class="mt-3">
+							<div class="flex justify-between text-xs text-gray-600 mb-1">
+								<span>{{ avance.completadas }} de {{ avance.totalTareas }} tareas</span>
+								<span>{{ textoPorcentaje(avance) }} %</span>
+							</div>
+							<div class="h-2.5 w-full rounded-full bg-gray-200 overflow-hidden" role="progressbar"
+								[attr.aria-label]="'Avance del roadmap de ' + item.nombreEmprendimiento" aria-valuemin="0" aria-valuemax="100"
+								[attr.aria-valuenow]="porcentaje(avance)">
+								<div class="h-full rounded-full bg-green-600" [style.width.%]="porcentaje(avance)"></div>
+							</div>
+						</div>
+						<p *ngIf="roadmap.siguienteTarea as siguiente" class="text-sm text-gray-700 mt-3 break-words">
+							<span class="font-semibold">Siguiente paso:</span> {{ siguiente.titulo }}
+							<span *ngIf="roadmap.faseActual" class="text-gray-500">(fase {{ roadmap.faseActual.nombre }})</span>
+						</p>
+
+						<a [routerLink]="['/emprendedor/roadmap', item.idEmprendimiento]"
+							class="mis-roadmaps-ver mt-4 w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold no-underline">
+							{{ roadmap.origen === 'HEREDADO' ? 'Ver y actualizar roadmap' : 'Ver roadmap' }}
+						</a>
+					</ng-container>
+					<ng-template #sinRoadmap>
+						<p class="text-sm text-gray-600 mt-2">Este emprendimiento aún no tiene roadmap.</p>
+						<a [routerLink]="['/emprendedor/roadmap', item.idEmprendimiento]"
+							class="mis-roadmaps-generar mt-4 w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg border border-orange-500 text-orange-600 hover:bg-orange-50 text-sm font-semibold no-underline">
+							Generar roadmap
+						</a>
+					</ng-template>
+				</li>
+			</ul>
+		</ng-container>
+	</main>
+
+	<app-footer></app-footer>
+</div>

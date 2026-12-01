@@ -130,7 +130,7 @@ export class RoadmapComponent implements OnInit {
   }
 
   openChat() {
-    this.router.navigate(['/emprendedor/luci']);
+    this.router.navigate(['/emprendedor/asistente']);
   }
 
   openStepDetails(step: Step): void {

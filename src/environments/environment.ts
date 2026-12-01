@@ -21,6 +21,9 @@ export const environment  = {
     // Sprint 4: resultado de la autoevaluación (RF-08) y umbral de disparo (RF-11b), docs/api/autoevaluacion.md
     api_autoevaluacion: '/v1/autoevaluacion',
     api_admin_parametros: '/v1/admin/parametros',
+    // Sprint 5: roadmap adaptativo (RF-12 a RF-17) y asistente con IA (RF-18 a RF-22), docs/api/roadmap.md y asistente.md
+    api_roadmap: '/v1/roadmap',
+    api_asistente: '/v1/asistente',
     // Aviso de sesión por vencer (RF-39): minutos antes del `exp` del JWT en que aparece el aviso
     sesion_aviso_minutos: 5,
     version: 'development'

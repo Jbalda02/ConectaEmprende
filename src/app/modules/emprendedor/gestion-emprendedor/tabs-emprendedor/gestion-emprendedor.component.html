@@ -4,6 +4,30 @@
   <!-- Contenido principal flexible -->
   <div class="flex-1 py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
     <div class="max-w-5xl mx-auto">
+      <!-- Accesos del Sprint 5: roadmap (RF-12 a RF-17) y asistente con IA (RF-18 a RF-22) -->
+      <nav class="gestion-accesos-ia grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6" aria-label="Herramientas para tu emprendimiento">
+        <a routerLink="/emprendedor/asistente"
+          class="gestion-acceso-asistente flex items-center gap-3 min-h-[44px] p-4 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 no-underline">
+          <span class="shrink-0 w-10 h-10 rounded-full bg-orange-500 text-white inline-flex items-center justify-center" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8M8 14h5m-9 6l2.5-3H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v11.5z"/></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold text-gray-900">Asistente</span>
+            <span class="block text-xs text-gray-600">Pregunta por tus visualizaciones, valoraciones y siguiente paso</span>
+          </span>
+        </a>
+        <a routerLink="/emprendedor/roadmap"
+          class="gestion-acceso-roadmap flex items-center gap-3 min-h-[44px] p-4 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 no-underline">
+          <span class="shrink-0 w-10 h-10 rounded-full bg-[#276BC7] text-white inline-flex items-center justify-center" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5-2V4l5 2m0 14l6-2m-6 2V6m6 12l5 2V6l-5-2m0 14V4m0 0L9 6"/></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold text-gray-900">Mis roadmaps</span>
+            <span class="block text-xs text-gray-600">El avance de cada emprendimiento por fases y tareas</span>
+          </span>
+        </a>
+      </nav>
+
       <!-- Navegación de Tabs -->
       <div class="mb-8 flex justify-center">
         <!-- Selector móvil -->

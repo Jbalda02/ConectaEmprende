@@ -31,6 +31,9 @@ import { RestablecerContrasenaComponent } from './modules/auth/restablecer-contr
 import { AdminCatalogosComponent } from './modules/admin/admin-catalogos/admin-catalogos.component';
 import { AdminUmbralComponent } from './modules/admin/admin-umbral/admin-umbral.component';
 import { ResultadoAutoevaluacionComponent } from './modules/emprendedor/resultado-autoevaluacion/resultado-autoevaluacion.component';
+import { RoadmapEmprendedorComponent } from './modules/emprendedor/roadmap-emprendedor/roadmap-emprendedor.component';
+import { MisRoadmapsComponent } from './modules/emprendedor/mis-roadmaps/mis-roadmaps.component';
+import { AsistenteComponent } from './modules/emprendedor/asistente/asistente.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
@@ -56,6 +59,7 @@ export const routes: Routes = [
   // Valoración por código QR (RF-07): el token se resuelve con GET /v1/qr/{token}
   { path: 'valoracion/qr/:token', component: ValoracionComponent },
   { path: 'valoracion/:id', component: ValoracionComponent },
+  // Guía pública de las fases de un emprendimiento (estática); el roadmap personal es emprendedor/roadmap
   {path: 'roadmap', component: RoadmapComponent},
   // Resultado de la autoevaluación (RF-08, T4.6): dueño o administrador (el backend responde 403 a los
   // demás). Va antes de la ruta de dos parámetros, que también coincidiría con 'resultado/:id'
@@ -73,7 +77,10 @@ export const routes: Routes = [
 
   // Emprendedor
   { path: 'emprendedor/gestion', component: GestionEmprendedor, canActivate: [RoleGuard], data: { roles: ['EMPRENDEDOR'] } },
-  { path: 'emprendedor/roadmap/:id', component: RoadmapComponent, canActivate: [RoleGuard], data: { roles: ['EMPRENDEDOR'] } },
+  // Sprint 5: roadmap adaptativo (RF-12 a RF-17; consolidado RF-16) y asistente con IA (RF-18 a RF-22)
+  { path: 'emprendedor/roadmap', component: MisRoadmapsComponent, canActivate: [RoleGuard], data: { roles: ['EMPRENDEDOR'] } },
+  { path: 'emprendedor/roadmap/:id', component: RoadmapEmprendedorComponent, canActivate: [RoleGuard], data: { roles: ['EMPRENDEDOR'] } },
+  { path: 'emprendedor/asistente', component: AsistenteComponent, canActivate: [RoleGuard], data: { roles: ['EMPRENDEDOR'] } },
 
   // Administración
   { path: 'admin', component: AdminDashboardComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },

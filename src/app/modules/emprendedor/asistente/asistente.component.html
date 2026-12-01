@@ -1,0 +1,159 @@
+<div class="min-h-screen flex flex-col bg-white">
+	<app-navbar></app-navbar>
+
+	<main class="asistente flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 min-w-0">
+		<a routerLink="/emprendedor/gestion"
+			class="inline-flex items-center min-h-[44px] text-sm text-gray-600 hover:text-gray-900 mb-2">
+			&larr; Volver a mi gestión
+		</a>
+
+		<header class="mb-4">
+			<h1 class="text-2xl sm:text-3xl font-bold text-[#276BC7]">Asistente de tu emprendimiento</h1>
+			<p class="text-sm text-gray-600 mt-1">
+				Pregunta en tus palabras por tus visualizaciones, valoraciones, autoevaluaciones o el avance de tu
+				roadmap. Responde con los datos registrados en la plataforma.
+			</p>
+		</header>
+
+		<div class="grid grid-cols-1 md:grid-cols-[16rem_minmax(0,1fr)] gap-4 min-w-0">
+			<!-- Historial (RF-20) -->
+			<aside class="asistente-historial min-w-0" aria-labelledby="titulo-historial">
+				<div class="flex gap-2">
+					<button type="button" (click)="nuevaConversacion()" [disabled]="enviando"
+						class="asistente-nueva flex-1 min-h-[44px] px-4 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
+						Nueva conversación
+					</button>
+					<button type="button" (click)="mostrarHistorial = !mostrarHistorial"
+						class="asistente-ver-historial md:hidden min-h-[44px] px-4 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold"
+						[attr.aria-expanded]="mostrarHistorial" aria-controls="asistente-lista-conversaciones">
+						Historial ({{ conversaciones.length }})
+					</button>
+				</div>
+
+				<div id="asistente-lista-conversaciones" class="mt-3 md:block" [class.hidden]="!mostrarHistorial">
+					<h2 id="titulo-historial" class="text-sm font-semibold text-gray-700 mb-2">Conversaciones anteriores</h2>
+					<p *ngIf="cargandoConversaciones && !conversaciones.length" class="text-sm text-gray-500" role="status">Cargando...</p>
+					<p *ngIf="errorHistorial" class="text-sm text-red-700" role="alert">{{ errorHistorial }}</p>
+					<p *ngIf="!cargandoConversaciones && !errorHistorial && !conversaciones.length" class="text-sm text-gray-500">
+						Aún no tienes conversaciones.
+					</p>
+					<ul class="space-y-1 max-h-72 md:max-h-[28rem] overflow-y-auto">
+						<li *ngFor="let c of conversaciones; trackBy: trackConversacion">
+							<button type="button" (click)="abrirConversacion(c)" [disabled]="enviando"
+								[attr.aria-current]="esActiva(c) ? 'true' : null"
+								class="asistente-conversacion w-full min-h-[44px] text-left px-3 py-2 rounded-lg text-sm disabled:cursor-not-allowed"
+								[ngClass]="esActiva(c) ? 'bg-orange-50 text-orange-900 font-semibold border border-orange-200' : 'text-gray-700 hover:bg-gray-100 border border-transparent'">
+								<span class="block truncate">{{ c.titulo }}</span>
+								<span class="block text-xs text-gray-500 font-normal">{{ c.fechaActualizacion | date:'dd/MM/yyyy, HH:mm' }}</span>
+							</button>
+						</li>
+					</ul>
+				</div>
+			</aside>
+
+			<!-- Conversación -->
+			<section class="asistente-chat flex flex-col border border-gray-200 rounded-xl min-w-0" aria-labelledby="titulo-chat">
+				<h2 id="titulo-chat" class="sr-only">{{ activa ? activa.titulo : 'Nueva conversación' }}</h2>
+
+				<div #listaMensajes class="asistente-mensajes h-[55vh] min-h-[16rem] overflow-y-auto p-3 sm:p-4 space-y-3"
+					role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensajes de la conversación">
+
+					<p *ngIf="cargandoMensajes" class="text-sm text-gray-500 text-center py-6" role="status">Cargando la conversación...</p>
+
+					<!-- Preguntas sugeridas (RF-22) -->
+					<div *ngIf="!mensajes.length && !cargandoMensajes" class="asistente-bienvenida py-2">
+						<p class="text-sm text-gray-700 mb-3">
+							Hola. Soy el asistente de Conecta Emprende. ¿En qué te ayudo hoy?
+						</p>
+						<div *ngIf="preguntas.length" class="asistente-sugeridas flex flex-col sm:flex-row sm:flex-wrap gap-2"
+							role="group" aria-label="Preguntas sugeridas">
+							<button *ngFor="let p of preguntas" type="button" (click)="enviarSugerida(p)"
+								[disabled]="!puedeEscribir || enviando"
+								class="asistente-sugerida min-h-[44px] px-3 py-2 rounded-full border border-orange-300 text-orange-800 bg-orange-50 hover:bg-orange-100 text-sm text-left disabled:opacity-50 disabled:cursor-not-allowed">
+								{{ p.texto }}
+							</button>
+						</div>
+					</div>
+
+					<div *ngFor="let m of mensajes; trackBy: trackMensaje" class="flex min-w-0"
+						[ngClass]="m.rol === 'USUARIO' ? 'justify-end' : 'justify-start'">
+						<div class="asistente-mensaje max-w-[85%] min-w-0 rounded-2xl px-3 py-2"
+							[ngClass]="m.rol === 'USUARIO' ? 'asistente-mensaje-usuario bg-[#276BC7] text-white rounded-br-sm' : 'asistente-mensaje-respuesta bg-gray-100 text-gray-900 rounded-bl-sm'"
+							[class.opacity-70]="m.pendiente">
+							<span class="sr-only">{{ m.rol === 'USUARIO' ? 'Tú:' : 'Asistente:' }}</span>
+							<!-- Texto plano: whitespace-pre-line respeta los saltos de línea sin interpretar HTML -->
+							<p class="text-sm whitespace-pre-line break-words">{{ m.contenido }}</p>
+							<p class="text-[11px] mt-1" [ngClass]="m.rol === 'USUARIO' ? 'text-blue-100' : 'text-gray-500'">
+								{{ m.pendiente ? 'Enviando...' : (m.fecha | date:'dd/MM HH:mm') }}
+								<span *ngIf="m.rol === 'ASISTENTE' && m.degradado" class="asistente-degradado font-semibold text-amber-800"> · Respuesta básica (sin IA)</span>
+								<span *ngIf="m.rol === 'ASISTENTE' && !m.degradado && m.origen === 'PLANTILLA'" class="font-semibold"> · Respuesta automática (sin IA)</span>
+							</p>
+						</div>
+					</div>
+
+					<!-- Escribiendo... -->
+					<div *ngIf="enviando" class="asistente-escribiendo flex justify-start" role="status">
+						<div class="bg-gray-100 text-gray-600 rounded-2xl rounded-bl-sm px-3 py-2 text-sm inline-flex items-center gap-2">
+							<span class="inline-flex gap-1" aria-hidden="true">
+								<span class="w-1.5 h-1.5 rounded-full bg-gray-500 animate-bounce"></span>
+								<span class="w-1.5 h-1.5 rounded-full bg-gray-500 animate-bounce [animation-delay:150ms]"></span>
+								<span class="w-1.5 h-1.5 rounded-full bg-gray-500 animate-bounce [animation-delay:300ms]"></span>
+							</span>
+							El asistente está escribiendo…
+						</div>
+					</div>
+				</div>
+
+				<div class="border-t border-gray-200 p-3 sm:p-4 space-y-2">
+					<!-- Respuesta degradada (RF-15) -->
+					<p *ngIf="avisoContingencia" class="asistente-contingencia text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2" role="status">
+						{{ avisoContingencia }}
+					</p>
+
+					<p *ngIf="errorEnvio" class="asistente-error text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert">
+						{{ errorEnvio }}
+					</p>
+
+					<!-- Consentimiento (RF-38) -->
+					<div *ngIf="consentimientoVigente === false" class="asistente-consentimiento bg-blue-50 border border-blue-200 rounded-lg p-3">
+						<p class="text-sm text-blue-900 mb-2">
+							Para conversar con el asistente necesitas aceptar el consentimiento de tratamiento de datos con
+							inteligencia artificial. Puedes leer tus conversaciones anteriores sin aceptarlo.
+						</p>
+						<button type="button" (click)="revisarConsentimiento()"
+							class="asistente-revisar-consentimiento w-full sm:w-auto min-h-[44px] px-4 rounded-lg bg-[#276BC7] hover:bg-blue-800 text-white text-sm font-semibold">
+							Revisar el consentimiento
+						</button>
+					</div>
+
+					<!-- Límite de uso (RF-21) -->
+					<p *ngIf="limiteAlcanzado" class="asistente-limite text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2" role="status">
+						Alcanzaste el límite de mensajes al asistente.
+						<ng-container *ngIf="uso?.reiniciaEn">Podrás volver a escribir a partir del {{ uso!.reiniciaEn | date:'dd/MM/yyyy, HH:mm' }}.</ng-container>
+					</p>
+
+					<form *ngIf="consentimientoVigente !== false" class="asistente-form flex items-end gap-2" (ngSubmit)="enviar()">
+						<label for="asistente-entrada" class="sr-only">Escribe tu pregunta</label>
+						<textarea #entrada id="asistente-entrada" name="mensaje" [(ngModel)]="texto" rows="2"
+							[attr.maxlength]="maximo" [disabled]="!puedeEscribir"
+							(keydown.enter)="alPresionarEnter($event)"
+							placeholder="Escribe tu pregunta..."
+							aria-describedby="asistente-ayuda"
+							class="asistente-entrada flex-1 min-w-0 min-h-[44px] max-h-40 resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 disabled:bg-gray-100"></textarea>
+						<button type="submit" [disabled]="!puedeEnviar"
+							class="asistente-enviar shrink-0 min-h-[44px] min-w-[44px] px-4 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
+							Enviar
+						</button>
+					</form>
+					<div class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-gray-500">
+						<span id="asistente-ayuda">Enter para enviar; Shift + Enter para un salto de línea.</span>
+						<span *ngIf="uso" class="asistente-uso">{{ textoUso() }}</span>
+						<span *ngIf="texto.length > maximo - 100">{{ texto.length }} / {{ maximo }}</span>
+					</div>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<app-footer></app-footer>
+</div>

@@ -10,7 +10,8 @@ import { leerErrorApi } from '../utils/api-error.util';
 export const REINTENTO_CONSENTIMIENTO_IA = new HttpContextToken<boolean>(() => false);
 
 /**
- * Cualquier función de IA (hoy `POST /v1/roadmap/save`; mañana el asistente) responde 403
+ * Cualquier función de IA (generar o regenerar el roadmap, `POST /v1/roadmap/emprendimiento/{id}/generar`
+ * y `/regenerar`; enviar un mensaje al asistente, `POST /v1/asistente/mensajes`) responde 403
  * CONSENTIMIENTO_REQUERIDO si el emprendedor no tiene un consentimiento vigente (RF-38, RNF-16).
  * En lugar de mostrar un error genérico, se abre el diálogo de consentimiento y, si el usuario
  * acepta, se repite la petición una vez. Si rechaza, cierra el diálogo o es un administrador, la

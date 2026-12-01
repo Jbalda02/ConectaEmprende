@@ -124,4 +124,37 @@ describe('consentimientoIaInterceptor (RF-38)', () => {
     expect(abrir).toHaveBeenCalled();
     expect(resultado).toBeFalse();
   });
+  // Sprint 5: las rutas de IA del roadmap (docs/api/roadmap.md) y del asistente (docs/api/asistente.md)
+  for (const ruta of [
+    '/v1/roadmap/emprendimiento/3/generar',
+    '/v1/roadmap/emprendimiento/3/regenerar',
+    '/v1/asistente/mensajes'
+  ]) {
+    it(`pide el consentimiento y repite POST ${ruta}`, () => {
+      configurar('EMPRENDEDOR');
+      const url = `${environment.api_url}${ruta}`;
+      const cuerpo = ruta.endsWith('mensajes') ? { mensaje: 'Hola', idConversacion: null, idEmprendimiento: null } : null;
+      let resultado: unknown;
+      cliente.post(url, cuerpo).subscribe((r) => (resultado = r));
+      http.expectOne(url).flush(CUERPO_403, { status: 403, statusText: 'Forbidden' });
+      expect(abrir).toHaveBeenCalledTimes(1);
+      const reintento = http.expectOne(url);
+      expect(reintento.request.body).toEqual(cuerpo);
+      reintento.flush({ ok: true }, { status: 201, statusText: 'Created' });
+      expect(resultado).toEqual({ ok: true });
+    });
+  }
+
+  it('el 429 LIMITE_ASISTENTE_ALCANZADO no abre el diálogo', () => {
+    configurar('EMPRENDEDOR');
+    const url = `${environment.api_url}/v1/asistente/mensajes`;
+    let error: HttpErrorResponse | undefined;
+    cliente.post(url, {}).subscribe({ error: (e) => (error = e) });
+    http.expectOne(url).flush(
+      { status: 429, codigo: 'LIMITE_ASISTENTE_ALCANZADO', message: 'Alcanzaste el límite', timestamp: 't' },
+      { status: 429, statusText: 'Too Many Requests' }
+    );
+    expect(abrir).not.toHaveBeenCalled();
+    expect(error?.status).toBe(429);
+  });
 });

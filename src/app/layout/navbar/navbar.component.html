@@ -67,6 +67,10 @@
             <div class="avatar-menu">
               @if (!isAdmin()) {
               <a routerLink="/emprendedor/gestion" (click)="closeAvatarMenu()" class="menu-item">Perfil</a>
+              @if (isEmprendedor()) {
+              <a routerLink="/emprendedor/roadmap" (click)="closeAvatarMenu()" class="menu-item">Mis roadmaps</a>
+              <a routerLink="/emprendedor/asistente" (click)="closeAvatarMenu()" class="menu-item">Asistente</a>
+              }
               }
               @if (isAdmin()) {
               <a routerLink="/admin" (click)="closeAvatarMenu()" class="menu-item">Panel administrador</a>
@@ -101,12 +105,6 @@
           Inicio
         </a>
 
-        <!-- Enlace a Roadmap en mobile 
-        <a routerLink="/emprendedor/roadmap" routerLinkActive="!text-orange-500 !bg-orange-50"
-          [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()"
-          class="text-gray-700 hover:text-gray-900 hover:bg-gray-50 px-4 py-3 rounded-md text-sm transition-all no-underline block">
-          Roadmap
-        </a>-->
 
         <a routerLink="/emprendimientos" routerLinkActive="!text-orange-500 !bg-orange-50"
           [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()"
@@ -142,6 +140,18 @@
               }
               <span>Perfil</span>
             </a>
+            @if (isEmprendedor()) {
+            <a routerLink="/emprendedor/roadmap" routerLinkActive="!text-orange-500 !bg-orange-50"
+              [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()"
+              class="text-gray-700 hover:text-gray-900 hover:bg-gray-50 px-4 py-3 rounded-md text-sm transition-all no-underline block">
+              Mis roadmaps
+            </a>
+            <a routerLink="/emprendedor/asistente" routerLinkActive="!text-orange-500 !bg-orange-50"
+              [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()"
+              class="text-gray-700 hover:text-gray-900 hover:bg-gray-50 px-4 py-3 rounded-md text-sm transition-all no-underline block">
+              Asistente
+            </a>
+            }
           }
           @if (isAdmin()) {
             <a routerLink="/admin" routerLinkActive="!text-orange-500 !bg-orange-50"

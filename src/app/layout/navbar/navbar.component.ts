@@ -76,6 +76,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
     return this.userRole === 'ADMINISTRADOR';
   }
 
+  /** Accesos del roadmap y del asistente (Sprint 5) */
+  isEmprendedor(): boolean {
+    return this.userRole === 'EMPRENDEDOR';
+  }
+
   toggleMobile(): void {
     this.mobileOpen.update(value => !value);
   }

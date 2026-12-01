@@ -18,9 +18,16 @@ import { ResultadoAutoevaluacionComponent } from '../app/modules/emprendedor/res
 import { AdminUmbralComponent } from '../app/modules/admin/admin-umbral/admin-umbral.component';
 import { resultadoPrueba, umbralPrueba } from './autoevaluacion-prueba';
 import { MENSAJE_410_ESCANEO, TOKEN_QR, errorApi, esperarHasta, formularioServicioPrueba } from './qr-prueba';
+import { RoadmapEmprendedorComponent } from '../app/modules/emprendedor/roadmap-emprendedor/roadmap-emprendedor.component';
+import { MisRoadmapsComponent } from '../app/modules/emprendedor/mis-roadmaps/mis-roadmaps.component';
+import { AsistenteComponent } from '../app/modules/emprendedor/asistente/asistente.component';
+import {
+  MENSAJE_CONTINGENCIA_ROADMAP, PREGUNTAS_PRUEBA, conversacionPrueba, conversacionesPrueba, misRoadmapsPrueba,
+  roadmapPrueba, usoPrueba
+} from './roadmap-prueba';
 
 /**
- * RNF-01 en las vistas nuevas del Sprint 3: a 360, 390 y 430 px, sin desplazamiento horizontal y con
+ * RNF-01 en las vistas nuevas de los Sprints 3 a 5: a 360, 390 y 430 px, sin desplazamiento horizontal y con
  * botones de al menos 44 px de alto. Mide el diseño real en Chrome: las pruebas corren dentro del
  * iframe de Karma, así que se le cambia el ancho y las media queries de Tailwind responden igual que
  * en un teléfono. (Chrome sin interfaz no acepta ventanas de menos de 500 px.)
@@ -33,6 +40,8 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
   let anchoOriginal = '';
   /** La resolución del token del QR responde 410 */
   let qrNoDisponible = false;
+  /** El asistente no tiene conversaciones anteriores (muestra las preguntas sugeridas) */
+  let sinConversaciones = false;
 
   beforeEach(() => {
     if (!marco) {
@@ -55,6 +64,18 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
         const url = peticion.request.url;
         if (url.endsWith('/v1/usuarios/perfil')) {
           peticion.flush(perfilDePrueba());
+        } else if (url.includes('/v1/roadmap/emprendimiento/')) {
+          peticion.flush(roadmapPrueba({ origen: 'PLANTILLA', degradado: true, mensajeContingencia: MENSAJE_CONTINGENCIA_ROADMAP }));
+        } else if (url.endsWith('/v1/roadmap/mis-roadmaps')) {
+          peticion.flush(misRoadmapsPrueba());
+        } else if (url.endsWith('/v1/asistente/preguntas-sugeridas')) {
+          peticion.flush(PREGUNTAS_PRUEBA);
+        } else if (url.endsWith('/v1/asistente/uso')) {
+          peticion.flush(usoPrueba());
+        } else if (url.endsWith('/mensajes') && url.includes('/v1/asistente/conversaciones/')) {
+          peticion.flush(conversacionPrueba());
+        } else if (url.endsWith('/v1/asistente/conversaciones')) {
+          peticion.flush(sinConversaciones ? [] : conversacionesPrueba());
         } else if (url.endsWith('/perfil-emprendedor')) {
           peticion.flush({
             sectores: [{ id: 11, nombre: 'Tecnología y software', descripcion: null, orden: 1, activo: true }],
@@ -150,6 +171,7 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
     http?.verify();
     localStorage.clear();
     qrNoDisponible = false;
+    sinConversaciones = false;
     if (marco) {
       marco.style.width = anchoOriginal;
     }
@@ -252,5 +274,46 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
     revisar(main, 'AdminUmbral');
     const input = main.querySelector('.umbral-input') as HTMLElement;
     expect(Math.round(input.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  });
+  // Sprint 5: roadmap adaptativo (RF-12 a RF-17) y asistente (RF-18 a RF-22)
+  it('roadmap del emprendedor (degradado, con tareas y retroalimentación)', async () => {
+    let fixture: ComponentFixture<RoadmapEmprendedorComponent> | undefined;
+    const raiz = await montar(RoadmapEmprendedorComponent, (f) => (fixture = f));
+    const main = raiz.querySelector('main') as HTMLElement;
+    expect(main.querySelector('.roadmap-degradado')).not.toBeNull();
+    expect(main.querySelectorAll('.roadmap-tarea').length).toBe(4);
+    revisar(main, 'RoadmapEmprendedor');
+    (main.querySelector('.roadmap-regenerar') as HTMLButtonElement).click();
+    fixture!.detectChanges();
+    revisar(main, 'RoadmapEmprendedor (confirmar regeneración)');
+  });
+
+  it('mis roadmaps (vista consolidada)', async () => {
+    const raiz = await montar(MisRoadmapsComponent);
+    const main = raiz.querySelector('main') as HTMLElement;
+    expect(main.querySelectorAll('.mis-roadmaps-item').length).toBe(2);
+    revisar(main, 'MisRoadmaps');
+  });
+
+  it('asistente con una conversación del historial', async () => {
+    let fixture: ComponentFixture<AsistenteComponent> | undefined;
+    const raiz = await montar(AsistenteComponent, (f) => (fixture = f));
+    const main = raiz.querySelector('main') as HTMLElement;
+    expect(main.querySelectorAll('.asistente-mensaje').length).toBe(2);
+    revisar(main, 'Asistente');
+    (main.querySelector('.asistente-ver-historial') as HTMLButtonElement).click();
+    fixture!.detectChanges();
+    expect(main.querySelector('.asistente-conversacion')).not.toBeNull();
+    revisar(main, 'Asistente (historial abierto)');
+    const enviar = main.querySelector('.asistente-enviar') as HTMLElement;
+    expect(Math.round(enviar.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
+  });
+
+  it('asistente sin conversaciones, con las preguntas sugeridas', async () => {
+    sinConversaciones = true;
+    const raiz = await montar(AsistenteComponent);
+    const main = raiz.querySelector('main') as HTMLElement;
+    expect(main.querySelectorAll('.asistente-sugerida').length).toBe(PREGUNTAS_PRUEBA.length);
+    revisar(main, 'Asistente (preguntas sugeridas)');
   });
 });
