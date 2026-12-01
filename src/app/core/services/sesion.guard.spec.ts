@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { PLATFORM_ID } from '@angular/core';
-import { ActivatedRouteSnapshot, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
 import { SesionGuard, MENSAJE_INICIA_SESION } from './sesion.guard';
 import { MENSAJE_SESION_EXPIRADA } from '../types/sesion.types';
 import { PROVEEDORES_PRUEBA } from '../../../testing/proveedores-prueba';
@@ -45,6 +45,25 @@ describe('SesionGuard (autoevaluación con sesión, docs/api/qr.md 4.2)', () => 
     expect(configurar().canActivate(ruta())).toBeFalse();
     expect(localStorage.getItem('token')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login'], { state: { aviso: MENSAJE_SESION_EXPIRADA, tipoAviso: 'advertencia' } });
+  });
+
+  it('pasa la ruta pedida como returnUrl para volver tras el login', () => {
+    const guard = configurar();
+    expect(guard.canActivate(ruta({ avisoLogin: 'Aviso' }), { url: '/autoevaluacion/5/24' } as RouterStateSnapshot)).toBeFalse();
+    expect(navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/autoevaluacion/5/24' },
+      state: { aviso: 'Aviso', tipoAviso: 'advertencia' }
+    });
+  });
+
+  it('con el token vencido también conserva el returnUrl', () => {
+    localStorage.setItem('token', jwtQueVenceEn(-60));
+    const guard = configurar();
+    guard.canActivate(ruta(), { url: '/autoevaluacion/5/24' } as RouterStateSnapshot);
+    expect(navigate).toHaveBeenCalledWith(['/login'], {
+      state: { aviso: MENSAJE_SESION_EXPIRADA, tipoAviso: 'advertencia' },
+      queryParams: { returnUrl: '/autoevaluacion/5/24' }
+    });
   });
 
   it('en SSR deja pasar (el guard vuelve a correr en el navegador)', () => {

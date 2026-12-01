@@ -2,9 +2,9 @@
 	<div class="max-w-2xl mx-auto">
 
 		<!-- Loading State -->
-		<div *ngIf="cargando" class="flex justify-center items-center py-12">
+		<div *ngIf="cargando" class="flex justify-center items-center py-12" role="status">
 			<div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-			<p class="ml-4 text-gray-600">Cargando valoración...</p>
+			<p class="ml-4 text-gray-600">{{ textoCarga }}</p>
 		</div>
 
 		<!-- Error State -->
@@ -37,8 +37,10 @@
 
 			<!-- Header con nombre del emprendimiento -->
 			<div class="border-b border-gray-200 px-4 sm:px-6 py-4 sm:py-5 bg-gradient-to-r from-blue-50 to-orange-50">
-				<p class="text-xs sm:text-sm text-gray-600 mb-1">Valoración para:</p>
-				<h2 class="text-lg sm:text-xl font-bold text-[#276BC7] mb-2">{{ nombreEmprendimiento }}</h2>
+				<ng-container *ngIf="nombreEmprendimiento">
+					<p class="text-sm text-gray-600 mb-1">Valoración para:</p>
+					<h1 class="text-xl font-bold text-[#276BC7] mb-2 break-words">{{ nombreEmprendimiento }}</h1>
+				</ng-container>
 				<h3 class="text-base sm:text-lg font-semibold text-gray-800">{{ formularioData.nombre }}</h3>
 			</div>
 
@@ -55,7 +57,7 @@
 							class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-red-500 flex items-center justify-center text-2xl sm:text-3xl transition-opacity">
 							😠
 						</div>
-						<span class="text-[10px] sm:text-xs text-red-600 mt-1 sm:mt-2 font-medium text-center">Muy
+						<span class="text-xs text-red-600 mt-1 sm:mt-2 font-medium text-center">Muy
 							insatisfecho</span>
 					</div>
 
@@ -68,7 +70,7 @@
 							😐
 						</div>
 						<span
-							class="text-[10px] sm:text-xs text-yellow-700 mt-1 sm:mt-2 font-medium text-center">Neutral</span>
+							class="text-xs text-yellow-700 mt-1 sm:mt-2 font-medium text-center">Neutral</span>
 					</div>
 
 					<!-- Satisfecho -->
@@ -79,7 +81,7 @@
 							class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-green-500 flex items-center justify-center text-2xl sm:text-3xl transition-opacity">
 							😍
 						</div>
-						<span class="text-[10px] sm:text-xs text-green-600 mt-1 sm:mt-2 font-medium text-center">Muy
+						<span class="text-xs text-green-600 mt-1 sm:mt-2 font-medium text-center">Muy
 							satisfecho</span>
 					</div>
 				</div>
@@ -91,18 +93,21 @@
 					[class.border-b]="i < formularioData.preguntas.length - 1"
 					[class.border-gray-200]="i < formularioData.preguntas.length - 1">
 
-					<label class="block text-sm sm:text-base font-medium text-gray-900 mb-4">
+					<p [id]="'pregunta-' + pregunta.idPregunta" class="block text-base font-medium text-gray-900 mb-4">
 						{{ i + 1 }}. {{ pregunta.pregunta }}
 						<span *ngIf="pregunta.obligatoria" class="text-red-500 ml-1">*</span>
-					</label>
+					</p>
 
 					<!-- Escala de respuestas -->
-					<div *ngIf="pregunta.tipo === 'ESCALA'" class="space-y-3 sm:space-y-4">
+					<div *ngIf="pregunta.tipo === 'ESCALA'" class="space-y-3 sm:space-y-4" role="group"
+						[attr.aria-labelledby]="'pregunta-' + pregunta.idPregunta">
 
 						<!-- Para escalas de 5 (servicio típico) -->
 						<div *ngIf="pregunta.numeroRespuestas === 5" class="flex justify-between gap-2">
 							<button *ngFor="let valor of getArrayFromNumber(pregunta.numeroRespuestas)" type="button"
 								(click)="seleccionarRespuesta(pregunta.idPregunta, valor)"
+								[attr.aria-pressed]="estaSeleccionado(pregunta.idPregunta, valor)"
+								[attr.aria-label]="etiquetaBoton(pregunta, valor)"
 								[class.bg-green-600]="estaSeleccionado(pregunta.idPregunta, valor)"
 								[class.text-white]="estaSeleccionado(pregunta.idPregunta, valor)"
 								[class.shadow-lg]="estaSeleccionado(pregunta.idPregunta, valor)"
@@ -118,6 +123,8 @@
 							<div class="grid grid-cols-5 gap-2">
 								<button *ngFor="let valor of getArrayFromNumber(pregunta.numeroRespuestas)"
 									type="button" (click)="seleccionarRespuesta(pregunta.idPregunta, valor)"
+								[attr.aria-pressed]="estaSeleccionado(pregunta.idPregunta, valor)"
+								[attr.aria-label]="etiquetaBoton(pregunta, valor)"
 									[class.bg-green-600]="estaSeleccionado(pregunta.idPregunta, valor)"
 									[class.text-white]="estaSeleccionado(pregunta.idPregunta, valor)"
 									[class.shadow-lg]="estaSeleccionado(pregunta.idPregunta, valor)"
@@ -127,7 +134,7 @@
 									{{ valor }}
 								</button>
 							</div>
-							<div class="flex justify-between text-[10px] sm:text-xs text-gray-500 px-1">
+							<div class="flex justify-between text-xs text-gray-500 px-1">
 								<span>Poco probable</span>
 								<span>Muy probable</span>
 							</div>
@@ -135,7 +142,7 @@
 
 						<!-- Etiquetas descriptivas para escala de 5 -->
 						<div *ngIf="pregunta.numeroRespuestas === 5"
-							class="flex justify-between text-[10px] sm:text-xs text-gray-500 px-1">
+							class="flex justify-between text-xs text-gray-500 px-1">
 							<span class="text-center flex-1">Muy malo</span>
 							<span class="text-center flex-1">Malo</span>
 							<span class="text-center flex-1">Regular</span>
@@ -151,6 +158,10 @@
 						Esta pregunta es obligatoria
 					</div>
 				</div>
+
+				<!-- Error del envío -->
+				<p *ngIf="errorEnvio" class="valoracion-error-envio mt-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
+					role="alert">{{ errorEnvio }}</p>
 
 				<!-- Botón de envío -->
 				<div class="flex justify-center pt-4 sm:pt-6">

@@ -39,6 +39,12 @@ export class NavbarAdminComponent {
       icono: 'autoevaluacion' as const
     },
     {
+      // RF-11b, T4.8
+      nombre: 'Umbral de autoevaluación',
+      enlace: '/admin/umbral-autoevaluacion',
+      icono: 'autoevaluacion' as const
+    },
+    {
       nombre: 'Eventos',
       enlace: '/admin/evento',
       icono: 'eventos' as const

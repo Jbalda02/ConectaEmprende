@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
@@ -24,6 +24,7 @@ import { AutoevaluacionDetalleModalComponent } from '../../shared/components/aut
 	standalone: true,
 	imports: [
 		CommonModule,
+		RouterLink,
 		NavbarAdminComponent,
 		FormsModule,
 		MatSelectModule,

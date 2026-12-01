@@ -1,0 +1,140 @@
+<div class="min-h-screen flex flex-col bg-white">
+	<app-navbar></app-navbar>
+
+	<main class="resultado-autoevaluacion flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-w-0">
+		<a [routerLink]="rutaVolver"
+			class="inline-flex items-center min-h-[44px] text-sm text-gray-600 hover:text-gray-900 mb-2">
+			&larr; {{ esAdministrador ? 'Volver a autoevaluaciones' : 'Volver a mi gestión' }}
+		</a>
+
+		<!-- Cargando -->
+		<div *ngIf="cargando" class="flex flex-col items-center py-16" role="status">
+			<svg class="animate-spin h-10 w-10 text-orange-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none"
+				viewBox="0 0 24 24" aria-hidden="true">
+				<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+				<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+			</svg>
+			<p class="text-sm text-gray-600">Cargando el resultado...</p>
+		</div>
+
+		<!-- Error -->
+		<div *ngIf="error && !cargando" class="resultado-error bg-red-50 border border-red-200 rounded-xl p-6 text-center" role="alert">
+			<h1 class="text-lg font-semibold text-red-800 mb-2">No se pudo mostrar el resultado</h1>
+			<p class="text-sm text-red-700">{{ error }}</p>
+		</div>
+
+		<ng-container *ngIf="resultado && !cargando">
+			<header class="mb-6">
+				<p class="text-sm text-gray-500">Resultado de la autoevaluación</p>
+				<h1 class="text-2xl sm:text-3xl font-bold text-[#276BC7] break-words">{{ resultado.emprendimiento }}</h1>
+				<p class="text-sm text-gray-600 mt-1">
+					Respondida el {{ resultado.fechaAutoevaluacion | date:'dd/MM/yyyy, HH:mm' }}
+				</p>
+			</header>
+
+			<!-- Sin valoración de origen -->
+			<section *ngIf="!resultado.valoracionOrigen" class="resultado-sin-origen bg-gray-50 border border-gray-200 rounded-xl p-5 mb-6">
+				<h2 class="text-base font-semibold text-gray-800 mb-1">Sin valoración de origen</h2>
+				<p class="text-sm text-gray-600">
+					Esta autoevaluación no está enlazada a una valoración de clientes, así que no hay puntajes por
+					dimensión. Abajo están tus respuestas.
+				</p>
+			</section>
+
+			<ng-container *ngIf="resultado.valoracionOrigen as origen">
+				<!-- Etapa -->
+				<section *ngIf="resultado.etapa as etapa" class="resultado-etapa border rounded-xl p-5 mb-6"
+					[ngClass]="claseEtapa(etapa.codigo)" aria-labelledby="titulo-etapa">
+					<p class="text-xs font-semibold uppercase tracking-wide">Etapa diagnosticada</p>
+					<h2 id="titulo-etapa" class="text-xl font-bold mt-1">{{ etapa.nombre }}</h2>
+					<p class="text-sm mt-2">{{ etapa.descripcion }}</p>
+				</section>
+
+				<!-- Resumen de la valoración -->
+				<section class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8" aria-label="Resumen de la valoración de origen">
+					<div class="border border-gray-200 rounded-xl p-4">
+						<p class="text-xs text-gray-500">Promedio de la valoración</p>
+						<p class="resultado-promedio text-2xl font-bold text-gray-900">
+							{{ numero(origen.promedio, 2) }} <span class="text-sm font-normal text-gray-500">de 5</span>
+						</p>
+					</div>
+					<div class="border border-gray-200 rounded-xl p-4">
+						<p class="text-xs text-gray-500">Umbral vigente</p>
+						<p class="resultado-umbral text-2xl font-bold text-gray-900">{{ numero(resultado.umbral, 1) }}</p>
+						<p class="text-xs text-gray-500">Se pide autoevaluación si el promedio es menor.</p>
+					</div>
+					<div class="border border-gray-200 rounded-xl p-4">
+						<p class="text-xs text-gray-500">{{ textoTipoFormulario(origen.tipoFormulario) }}</p>
+						<p class="resultado-canal text-base font-semibold text-gray-900">{{ textoCanal(origen.canalOrigen) }}</p>
+						<p class="text-xs text-gray-500">{{ origen.fechaValoracion | date:'dd/MM/yyyy' }}</p>
+					</div>
+				</section>
+
+				<!-- Dimensiones -->
+				<section *ngIf="resultado.dimensiones.length" class="mb-8" aria-labelledby="titulo-dimensiones">
+					<h2 id="titulo-dimensiones" class="text-lg font-bold text-gray-900 mb-1">Puntaje por dimensión</h2>
+					<p class="text-sm text-gray-600 mb-4">
+						La línea vertical marca el umbral ({{ numero(resultado.umbral, 1) }}). Las dimensiones por debajo
+						son brechas.
+					</p>
+					<ul class="space-y-4">
+						<li *ngFor="let d of resultado.dimensiones" class="resultado-dimension">
+							<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1">
+								<span class="text-sm font-medium text-gray-900 break-words min-w-0">{{ d.dimension }}</span>
+								<span class="text-sm text-gray-700 whitespace-nowrap">
+									<strong>{{ d.puntaje }}</strong> de {{ d.maximo }}
+									<span class="text-gray-500">({{ numero(d.porcentaje, 0) }} %)</span>
+									<span *ngIf="d.esBrecha"
+										class="resultado-brecha ml-1 inline-block px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-xs font-semibold">Brecha</span>
+								</span>
+							</div>
+							<div class="relative h-4 w-full rounded-full bg-gray-200 overflow-hidden" role="progressbar"
+								[attr.aria-label]="d.dimension + ': ' + d.puntaje + ' de ' + d.maximo + (d.esBrecha ? ', brecha' : '')"
+								aria-valuemin="0" [attr.aria-valuemax]="d.maximo" [attr.aria-valuenow]="d.puntaje">
+								<div class="h-full rounded-full" [class.bg-red-500]="d.esBrecha" [class.bg-green-600]="!d.esBrecha"
+									[style.width.%]="anchoBarra(d)"></div>
+								<div class="absolute top-0 bottom-0 w-0.5 bg-gray-900" [style.left.%]="posicionUmbral(d)" aria-hidden="true"></div>
+							</div>
+						</li>
+					</ul>
+				</section>
+
+				<!-- Brechas principales -->
+				<section class="mb-8" aria-labelledby="titulo-brechas">
+					<h2 id="titulo-brechas" class="text-lg font-bold text-gray-900 mb-2">Principales brechas</h2>
+					<ol *ngIf="resultado.brechas.length; else sinBrechas" class="resultado-brechas list-decimal pl-5 space-y-1 text-sm text-gray-800">
+						<li *ngFor="let b of resultado.brechas">{{ b.dimension }}: {{ b.puntaje }} de {{ b.maximo }}</li>
+					</ol>
+					<ng-template #sinBrechas>
+						<p class="text-sm text-gray-600">Ninguna dimensión quedó por debajo del umbral.</p>
+					</ng-template>
+				</section>
+
+				<!-- Recomendación -->
+				<section *ngIf="resultado.recomendacion as r" class="mb-8 border border-gray-200 rounded-xl p-4"
+					aria-labelledby="titulo-recomendacion">
+					<h2 id="titulo-recomendacion" class="text-base font-semibold text-gray-900 mb-1">Recomendación</h2>
+					<p class="text-sm text-gray-600 mb-1">{{ r.pregunta }}</p>
+					<p class="resultado-recomendacion text-xl font-bold text-gray-900">{{ r.puntaje }} <span class="text-sm font-normal text-gray-500">de {{ r.maximo }}</span></p>
+				</section>
+			</ng-container>
+
+			<!-- Respuestas del emprendedor -->
+			<section *ngIf="resultado.respuestas.length" class="mb-8" aria-labelledby="titulo-respuestas">
+				<h2 id="titulo-respuestas" class="text-lg font-bold text-gray-900 mb-3">Tus respuestas</h2>
+				<dl class="space-y-4">
+					<div *ngFor="let r of resultado.respuestas" class="border-l-4 border-orange-300 pl-3">
+						<dt class="text-sm font-medium text-gray-900">{{ r.pregunta }}</dt>
+						<dd class="text-sm text-gray-700">
+							<ul class="list-disc pl-5">
+								<li *ngFor="let o of r.opciones">{{ o.opcion }}</li>
+							</ul>
+						</dd>
+					</div>
+				</dl>
+			</section>
+		</ng-container>
+	</main>
+
+	<app-footer></app-footer>
+</div>

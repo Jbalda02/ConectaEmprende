@@ -18,6 +18,7 @@ import { AuthService } from '../../auth/auth.service';
 import { SesionService } from '../../../core/services/sesion.service';
 import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
 import { MENSAJE_SESION_EXPIRADA } from '../../../core/types/sesion.types';
+import { rutaInternaSegura } from '../../../core/utils/ruta-segura.util';
 
 @Component({
     selector: 'app-autoevaluacion',
@@ -189,13 +190,15 @@ export class AutoevaluacionComponent implements OnInit, OnDestroy {
         this._valoracionService.guardarRespuestas(respuestasArray)
             .pipe(takeUntil(this._unsubscribeAll))
             .subscribe({
-                next: () => {
+                next: (guardadas) => {
                     this.enviando = false;
-                    // Cerrar el diálogo si está en modo diálogo
+                    // idRespuesta de lo guardado = id de la autoevaluación, para ver su resultado (RF-08)
+                    const idAutoevaluacion = Number(guardadas?.find((r) => r?.idRespuesta)?.idRespuesta) || null;
                     if (this.dialogRef) {
-                        this.dialogRef.close({ success: true });
+                        this.dialogRef.close({ success: true, idAutoevaluacion });
+                    } else if (idAutoevaluacion) {
+                        this._router.navigate(['/autoevaluacion/resultado', idAutoevaluacion]);
                     } else {
-                        // Si está en ruta normal, navegar a otra página
                         this._router.navigate(['/emprendedor/gestion']);
                     }
                 },
@@ -214,11 +217,13 @@ export class AutoevaluacionComponent implements OnInit, OnDestroy {
         const api = leerErrorApi(error);
         if (api.status === 401) {
             this._authService.logout();
+            // En la ruta propia se vuelve a ella tras el login; en el diálogo, no (la abre la mensajería)
+            const returnUrl = this.dialogRef ? null : rutaInternaSegura(this._router.url);
             this.dialogRef?.close();
             const aviso = api.codigo === 'SESION_EXPIRADA' && api.message
                 ? api.message
                 : (api.codigo === 'NO_AUTENTICADO' ? 'Inicia sesión para enviar la autoevaluación.' : MENSAJE_SESION_EXPIRADA);
-            this._sesionService.irAlLoginPorVencimiento(aviso);
+            this._sesionService.irAlLoginPorVencimiento(aviso, returnUrl);
             return;
         }
         if (api.status === 403) {

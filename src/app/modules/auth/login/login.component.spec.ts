@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { Navigation, Router } from '@angular/router';
+import { ActivatedRoute, ActivatedRouteSnapshot, Navigation, Router, convertToParamMap } from '@angular/router';
 
 import { LoginComponent } from './login.component';
 import { PROVEEDORES_PRUEBA } from '../../../../testing/proveedores-prueba';
@@ -64,6 +64,68 @@ describe('LoginComponent', () => {
     component.onLogin();
     http.expectNone(urlLogin);
     expect(component.loginForm.touched).toBeTrue();
+  });
+
+  describe('returnUrl (solo rutas internas)', () => {
+    const urlPerfil = `${environment.api_url}${environment.api_usuarios}/perfil`;
+
+    function crearConReturnUrl(returnUrl: string): LoginComponent {
+      const route = TestBed.inject(ActivatedRoute);
+      route.snapshot = { queryParamMap: convertToParamMap({ returnUrl }) } as unknown as ActivatedRouteSnapshot;
+      const otro = TestBed.createComponent(LoginComponent);
+      otro.detectChanges();
+      return otro.componentInstance;
+    }
+
+    function iniciarSesion(componente: LoginComponent, rol: string): void {
+      componente.loginForm.setValue({ email: 'ana@uees.edu.ec', password: 'Clave2026' });
+      componente.onLogin();
+      http.expectOne(urlLogin).flush({ jwtToken: 'jwt-de-prueba' });
+      http.expectOne(urlPerfil).flush({ id: 7, nombreRol: rol });
+    }
+
+    afterEach(() => localStorage.clear());
+
+    it('tras iniciar sesión vuelve a la ruta interna pedida', () => {
+      const router = TestBed.inject(Router);
+      const navegar = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+      const otro = crearConReturnUrl('/autoevaluacion/5/24');
+      iniciarSesion(otro, 'EMPRENDEDOR');
+      expect(navegar).toHaveBeenCalledWith('/autoevaluacion/5/24');
+    });
+
+    it('si la ruta interna no existe (navegación rechazada), va al destino por rol', async () => {
+      const router = TestBed.inject(Router);
+      spyOn(router, 'navigateByUrl').and.rejectWith(new Error('NG04002: Cannot match any routes'));
+      const navegar = spyOn(router, 'navigate').and.resolveTo(true);
+      const otro = crearConReturnUrl('/no-existe');
+      iniciarSesion(otro, 'EMPRENDEDOR');
+      await fixture.whenStable();
+      await new Promise((r) => setTimeout(r));
+      expect(navegar).toHaveBeenCalledWith(['/inicio']);
+      expect(otro.loading).toBeFalse();
+    });
+
+    it('si la navegación al returnUrl termina en false sin redirección, va al destino por rol', async () => {
+      const router = TestBed.inject(Router);
+      spyOn(router, 'navigateByUrl').and.resolveTo(false);
+      const navegar = spyOn(router, 'navigate').and.resolveTo(true);
+      const otro = crearConReturnUrl('/admin/umbral-autoevaluacion');
+      iniciarSesion(otro, 'ADMINISTRADOR');
+      await new Promise((r) => setTimeout(r));
+      expect(navegar).toHaveBeenCalledWith(['/admin']);
+    });
+
+    it('ignora una URL externa y usa el destino por rol', () => {
+      const router = TestBed.inject(Router);
+      const navegarUrl = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+      const navegar = spyOn(router, 'navigate').and.resolveTo(true);
+      const otro = crearConReturnUrl('https://malo.example/robar');
+      expect(otro.returnUrl).toBeNull();
+      iniciarSesion(otro, 'ADMINISTRADOR');
+      expect(navegarUrl).not.toHaveBeenCalled();
+      expect(navegar).toHaveBeenCalledWith(['/admin']);
+    });
   });
 
   describe('aviso al llegar desde otra pantalla', () => {

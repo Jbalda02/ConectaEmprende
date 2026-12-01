@@ -1,6 +1,6 @@
 import { Inject, Injectable, NgZone, OnDestroy, PLATFORM_ID } from '@angular/core';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { NavigationCancel, NavigationEnd, NavigationError, Router } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationExtras, Router } from '@angular/router';
 import { BehaviorSubject, Observable, Subscription, fromEvent, merge, of } from 'rxjs';
 import { catchError, filter, finalize, map, take } from 'rxjs/operators';
 import { AuthService } from '../../modules/auth/auth.service';
@@ -223,15 +223,18 @@ export class SesionService implements OnDestroy {
     }
   }
 
-  /** Navega al login con el aviso de sesión expirada (también lo usa RoleGuard) */
-  irAlLoginPorVencimiento(aviso: string = MENSAJE_SESION_EXPIRADA): Promise<boolean> {
+  /**
+   * Navega al login con el aviso de sesión expirada (también lo usan RoleGuard y SesionGuard). Con
+   * `returnUrl` (ruta interna) el login vuelve ahí al iniciar sesión.
+   */
+  irAlLoginPorVencimiento(aviso: string = MENSAJE_SESION_EXPIRADA, returnUrl?: string | null): Promise<boolean> {
     this.cerrandoPorVencimiento = true;
+    const extras: NavigationExtras = { state: { aviso, tipoAviso: 'advertencia' } };
+    if (returnUrl) {
+      extras.queryParams = { returnUrl };
+    }
     return this.zone
-      .run(() =>
-        this.router.navigate(['/login'], {
-          state: { aviso, tipoAviso: 'advertencia' }
-        })
-      )
+      .run(() => this.router.navigate(['/login'], extras))
       .catch(() => false)
       .finally(() => (this.cerrandoPorVencimiento = false));
   }

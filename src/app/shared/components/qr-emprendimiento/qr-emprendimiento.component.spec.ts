@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { QrEmprendimientoComponent } from './qr-emprendimiento.component';
+import { EmprendimientoQrService } from '../../../core/services/emprendimiento-qr.service';
 import { PROVEEDORES_PRUEBA_CON_INTERCEPTOR } from '../../../../testing/proveedores-prueba';
 import { API_QR, MENSAJE_410_NO_PUBLICADO, TOKEN_QR, TOKEN_QR_NUEVO, errorApi, esperarHasta } from '../../../../testing/qr-prueba';
 
@@ -62,6 +63,30 @@ describe('QrEmprendimientoComponent', () => {
     expect(descargado).not.toBeNull();
     expect(descargado!.download).toBe('QR_Cafe_Nandu.png');
     expect(descargado!.href).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('descarga el PDF imprimible (A4 o carta) generado en el navegador', async () => {
+    await cargarQr();
+    const descargas: HTMLAnchorElement[] = [];
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) {
+      descargas.push(this);
+    });
+    const generar = spyOn(TestBed.inject(EmprendimientoQrService), 'generarPdf').and.callThrough();
+    componente.cambiarTamanoPdf('letter');
+    await componente.descargarPdf();
+    expect(generar).toHaveBeenCalledWith(TOKEN_QR, 'Café Ñandú', 'letter');
+    expect(descargas.length).toBe(1);
+    expect(descargas[0].download).toBe('QR_Cafe_Nandu.pdf');
+    expect(descargas[0].href).toMatch(/^blob:/);
+    expect(componente.error).toBe('');
+  });
+
+  it('si el PDF falla muestra un error claro', async () => {
+    await cargarQr();
+    spyOn(TestBed.inject(EmprendimientoQrService), 'generarPdf').and.rejectWith(new Error('x'));
+    await componente.descargarPdf();
+    fixture.detectChanges();
+    expect(html().querySelector('.qr-error')?.textContent).toContain('No se pudo generar el PDF');
   });
 
   it('regenerar pide confirmación y avisa que el QR impreso dejará de funcionar', async () => {

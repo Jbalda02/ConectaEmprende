@@ -30,7 +30,7 @@
               "src/styles.css"
             ],
             "scripts": [],
-            "allowedCommonJsDependencies": ["qrcode", "dijkstrajs", "pngjs"],
+            "allowedCommonJsDependencies": ["qrcode", "dijkstrajs", "pngjs", "html2canvas", "canvg", "core-js", "raf", "rgbcolor", "jspdf", "fflate", "dompurify"],
             "server": "src/main.server.ts",
             "prerender": true,
             "ssr": {

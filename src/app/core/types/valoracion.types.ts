@@ -26,7 +26,10 @@ export interface ValoracionResumenDTO {
     idValoracion: number;
     fechaValoracion: string;
     tipoFormulario: string;
+    /** Promedio en estrellas (solo preguntas de escala de 5; docs/api/autoevaluacion.md, sección 4) */
     promedio: number;
+    /** Sprint 4: `QR`, `ENLACE` o null (valoraciones anteriores) */
+    canalOrigen?: 'QR' | 'ENLACE' | null;
 }
 
 export interface PageableResponse {

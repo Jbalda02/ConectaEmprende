@@ -18,6 +18,9 @@ export const environment  = {
     api_consentimiento_ia: '/v1/consentimiento-ia',
     // Sprint 4: código QR de valoración de cada emprendimiento (RF-06, RF-07, RF-09)
     api_qr: '/v1/qr',
+    // Sprint 4: resultado de la autoevaluación (RF-08) y umbral de disparo (RF-11b), docs/api/autoevaluacion.md
+    api_autoevaluacion: '/v1/autoevaluacion',
+    api_admin_parametros: '/v1/admin/parametros',
     // Aviso de sesión por vencer (RF-39): minutos antes del `exp` del JWT en que aparece el aviso
     sesion_aviso_minutos: 5,
     version: 'development'

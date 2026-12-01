@@ -2,6 +2,7 @@ import { Component, Inject, Input, OnChanges, OnDestroy, PLATFORM_ID, SimpleChan
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { EmprendimientoQrService, mensajeErrorQrGestion } from '../../../core/services/emprendimiento-qr.service';
+import { TamanoPaginaQr } from '../../../core/utils/qr-pdf.util';
 
 /** Ancho en px del PNG que se descarga para imprimir (RF-09) */
 const ANCHO_IMPRESION = 1024;
@@ -32,6 +33,9 @@ export class QrEmprendimientoComponent implements OnChanges, OnDestroy {
   confirmandoRegeneracion = false;
   regenerando = false;
   descargando = false;
+  descargandoPdf = false;
+  /** Tamaño de página del PDF imprimible */
+  tamanoPdf: TamanoPaginaQr = 'a4';
 
   private token = '';
   private peticion?: Subscription;
@@ -76,17 +80,39 @@ export class QrEmprendimientoComponent implements OnChanges, OnDestroy {
     this.error = '';
     try {
       const png = await this.qrService.generarImagen(this.token, ANCHO_IMPRESION);
-      const enlace = this.document.createElement('a');
-      enlace.href = png;
-      enlace.download = `QR_${this.nombreArchivo()}.png`;
-      this.document.body.appendChild(enlace);
-      enlace.click();
-      this.document.body.removeChild(enlace);
+      this.guardarArchivo(png, `QR_${this.nombreArchivo()}.png`);
     } catch {
       this.error = 'No se pudo generar el archivo del código QR. Inténtalo de nuevo.';
     } finally {
       this.descargando = false;
     }
+  }
+
+  /** PDF imprimible (RF-09): nombre, "Escanea para valorar", el QR grande y la URL */
+  async descargarPdf(): Promise<void> {
+    if (!this.token || this.descargandoPdf) {
+      return;
+    }
+    this.descargandoPdf = true;
+    this.error = '';
+    let url = '';
+    try {
+      const pdf = await this.qrService.generarPdf(this.token, this.nombre, this.tamanoPdf);
+      url = URL.createObjectURL(pdf);
+      this.guardarArchivo(url, `QR_${this.nombreArchivo()}.pdf`);
+    } catch {
+      this.error = 'No se pudo generar el PDF del código QR. Inténtalo de nuevo.';
+    } finally {
+      if (url) {
+        // Se libera después del clic: algunos navegadores leen el blob de forma asíncrona
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      this.descargandoPdf = false;
+    }
+  }
+
+  cambiarTamanoPdf(valor: string): void {
+    this.tamanoPdf = valor === 'letter' ? 'letter' : 'a4';
   }
 
   pedirRegeneracion(): void {
@@ -139,6 +165,15 @@ export class QrEmprendimientoComponent implements OnChanges, OnDestroy {
         this.cargando = false;
       }
     }
+  }
+
+  private guardarArchivo(href: string, nombreArchivo: string): void {
+    const enlace = this.document.createElement('a');
+    enlace.href = href;
+    enlace.download = nombreArchivo;
+    this.document.body.appendChild(enlace);
+    enlace.click();
+    this.document.body.removeChild(enlace);
   }
 
   private nombreArchivo(): string {

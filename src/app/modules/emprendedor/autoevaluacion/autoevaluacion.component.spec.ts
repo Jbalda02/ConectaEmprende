@@ -71,6 +71,11 @@ describe('AutoevaluacionComponent: envío con sesión (docs/api/qr.md 4.2)', () 
     expect(navigate).toHaveBeenCalledWith(['/emprendedor/gestion']);
   });
 
+  it('si el backend devuelve la autoevaluación guardada, abre su resultado (RF-08)', () => {
+    enviar().flush([{ id: 1, idRespuesta: 25, idPregunta: 31, pregunta: 'p', valorescala: 7, idEmprendimientos: 5, opciones: [] }]);
+    expect(navigate).toHaveBeenCalledWith(['/autoevaluacion/resultado', 25]);
+  });
+
   it('401: cierra la sesión y va al login con un aviso', () => {
     enviar().flush(errorApi(401, 'NO_AUTENTICADO', 'Usuario no autenticado'), { status: 401, statusText: 'Unauthorized' });
     expect(localStorage.getItem('token')).toBeNull();

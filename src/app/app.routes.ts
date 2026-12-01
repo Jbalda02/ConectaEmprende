@@ -29,6 +29,8 @@ import { AutoevaluacionComponent } from './modules/emprendedor/autoevaluacion/au
 import { RecuperarContrasenaComponent } from './modules/auth/recuperar-contrasena/recuperar-contrasena.component';
 import { RestablecerContrasenaComponent } from './modules/auth/restablecer-contrasena/restablecer-contrasena.component';
 import { AdminCatalogosComponent } from './modules/admin/admin-catalogos/admin-catalogos.component';
+import { AdminUmbralComponent } from './modules/admin/admin-umbral/admin-umbral.component';
+import { ResultadoAutoevaluacionComponent } from './modules/emprendedor/resultado-autoevaluacion/resultado-autoevaluacion.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
@@ -55,6 +57,12 @@ export const routes: Routes = [
   { path: 'valoracion/qr/:token', component: ValoracionComponent },
   { path: 'valoracion/:id', component: ValoracionComponent },
   {path: 'roadmap', component: RoadmapComponent},
+  // Resultado de la autoevaluación (RF-08, T4.6): dueño o administrador (el backend responde 403 a los
+  // demás). Va antes de la ruta de dos parámetros, que también coincidiría con 'resultado/:id'
+  {
+    path: 'autoevaluacion/resultado/:idAutoevaluacion', component: ResultadoAutoevaluacionComponent,
+    canActivate: [SesionGuard], data: { avisoLogin: 'Inicia sesión para ver el resultado de la autoevaluación.' }
+  },
   // Exige sesión: el backend solo acepta la autoevaluación del dueño o de un administrador (docs/api/qr.md, 4.2)
   {
     path: 'autoevaluacion/:idEmprendimiento/:idRespuestaValoracion', component: AutoevaluacionComponent,
@@ -77,5 +85,7 @@ export const routes: Routes = [
   { path: 'admin/solicitudes', component: AdminSolicitudesComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
   { path: 'admin/autoevaluacion', component: AdminAutoevaluacionComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
   // Catálogos del perfil de emprendedor: sector, etapa y objetivo (RF-02, T3.4)
-  { path: 'admin/catalogos', component: AdminCatalogosComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } }
+  { path: 'admin/catalogos', component: AdminCatalogosComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
+  // Umbral que dispara la solicitud de autoevaluación (RF-11b, T4.8)
+  { path: 'admin/umbral-autoevaluacion', component: AdminUmbralComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } }
 ];

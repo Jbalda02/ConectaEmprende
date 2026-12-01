@@ -11,6 +11,10 @@ import { OpcionRespuestaRequestDTO } from '../../../core/types/valoracion.types'
 import { EmprendimientoQrService, mensajeErrorQrVisitante } from '../../../core/services/emprendimiento-qr.service';
 import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
 
+/** 429 al enviar la valoración: el backend limita la frecuencia de la valoración pública */
+export const MENSAJE_DEMASIADAS_VALORACIONES =
+    'Recibimos muchas valoraciones en poco tiempo; intenta de nuevo en unos minutos.';
+
 @Component({
     selector: 'app-valoracion',
     standalone: true,
@@ -25,6 +29,8 @@ export class ValoracionComponent implements OnInit, OnDestroy {
     /** Título del bloque de error: distinto cuando el código QR no se puede usar */
     tituloError = 'Error al cargar';
     enviando = false;
+    /** Error al enviar, junto al botón (sin preguntas obligatorias, 429, QR vencido, etc.) */
+    errorEnvio = '';
     enviado = false;
     textoCarga = 'Cargando valoración...';
 
@@ -77,13 +83,21 @@ export class ValoracionComponent implements OnInit, OnDestroy {
         this.qrService.resolverToken(this.tokenQr)
             .pipe(takeUntil(this._unsubscribeAll))
             .subscribe({
-                next: ({ idEmprendimiento }) => {
+                next: ({ idEmprendimiento, tipoFormulario, nombreComercial }) => {
                     const id = Number(idEmprendimiento);
                     if (!Number.isInteger(id) || id <= 0) {
                         this.mostrarErrorQr(mensajeErrorInesperado({ status: 500, codigo: null, message: null, correlationId: null }));
                         return;
                     }
                     this.idEmprendimiento = id;
+                    // T4.3: con el tipo de formulario se abre directo, sin pedir la ficha pública (una
+                    // petición menos en el móvil y sin sumar una visita a las métricas; docs/api/qr.md, 3)
+                    if (tipoFormulario === 'EVALUACION_SERVICIO' || tipoFormulario === 'EVALUACION_PRODUCTO') {
+                        this.tipoFormulario = tipoFormulario;
+                        this.nombreEmprendimiento = nombreComercial?.trim() || '';
+                        this.cargarFormulario();
+                        return;
+                    }
                     this.cargarEmprendimiento();
                 },
                 error: (err) => this.mostrarErrorQr(mensajeErrorQrVisitante(err))
@@ -200,18 +214,30 @@ export class ValoracionComponent implements OnInit, OnDestroy {
     }
 
     enviarValoracion(): void {
+        if (this.enviando || !this.formularioData) {
+            return;
+        }
+        this.errorEnvio = '';
         if (this.valoracionForm.invalid) {
             Object.keys(this.valoracionForm.controls).forEach(key => {
                 this.valoracionForm.get(key)?.markAsTouched();
             });
+            const faltan = this.formularioData.preguntas
+                .filter(p => this.valoracionForm.get(`pregunta_${p.idPregunta}`)?.invalid).length;
+            this.errorEnvio = faltan === 1
+                ? 'Falta responder 1 pregunta obligatoria.'
+                : `Faltan responder ${faltan} preguntas obligatorias.`;
             return;
         }
 
         this.enviando = true;
-        this.error = '';
 
-        // Construir el payload según el formato esperado por el backend
-        const respuestas: OpcionRespuestaRequestDTO[] = this.formularioData!.preguntas.map(pregunta => {
+        // El backend exige todas las preguntas del formulario y cada una una sola vez: se envía una
+        // respuesta por idPregunta, en el orden del formulario, aunque el formulario la repitiera
+        const preguntas = Array.from(
+            new Map(this.formularioData.preguntas.map(p => [p.idPregunta, p] as const)).values()
+        );
+        const respuestas: OpcionRespuestaRequestDTO[] = preguntas.map(pregunta => {
             const valor = this.valoracionForm.get(`pregunta_${pregunta.idPregunta}`)?.value;
             
             const respuesta: OpcionRespuestaRequestDTO = {
@@ -244,7 +270,7 @@ export class ValoracionComponent implements OnInit, OnDestroy {
                     }, 2000);
                 },
                 error: (err) => {
-                    this.error = this.mensajeErrorEnvio(err);
+                    this.errorEnvio = this.mensajeErrorEnvio(err);
                     this.enviando = false;
                 }
             });
@@ -253,6 +279,10 @@ export class ValoracionComponent implements OnInit, OnDestroy {
     /** Mensaje al fallar el envío; si el QR dejó de valer entre el escaneo y el envío, lo dice */
     private mensajeErrorEnvio(err: unknown): string {
         const api = leerErrorApi(err);
+        // Límite de frecuencia de la valoración pública (docs/api/errores.md, qr.md)
+        if (api.status === 429) {
+            return MENSAJE_DEMASIADAS_VALORACIONES;
+        }
         if (this.tokenQr && (api.status === 410 || api.status === 404)) {
             return mensajeErrorQrVisitante(err);
         }
@@ -280,6 +310,12 @@ export class ValoracionComponent implements OnInit, OnDestroy {
         }
 
         return '';
+    }
+
+    /** Texto del botón para lectores de pantalla: "4 de 5, Bueno" */
+    etiquetaBoton(pregunta: Pregunta, valor: number): string {
+        const etiqueta = this.obtenerEtiquetaEscala(pregunta, valor);
+        return `${valor} de ${pregunta.numeroRespuestas}${etiqueta ? ', ' + etiqueta : ''}`;
     }
 
     getArrayFromNumber(n: number): number[] {

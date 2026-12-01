@@ -7,6 +7,7 @@ import { environment } from '../../../environments/environment';
 import { QrResolucionResponse, QrTokenResponse } from '../types/qr.types';
 import { EnvironmentService } from './environment.service';
 import { leerErrorApi, mensajeErrorInesperado, MENSAJE_SIN_CONEXION } from '../utils/api-error.util';
+import { crearPdfQr, leerJsPdf, TamanoPaginaQr } from '../utils/qr-pdf.util';
 
 /** Firma de `toDataURL` de la librería qrcode que usa este servicio */
 export type QrToDataUrl = (texto: string, opciones: QRCodeToDataURLOptions) => Promise<string>;
@@ -92,6 +93,21 @@ export class EmprendimientoQrService {
     // Carga diferida: la librería no entra en el paquete inicial ni se ejecuta en el servidor
     const toDataURL = leerToDataUrl(await this.cargarQrcode());
     return toDataURL(enlace, { width: ancho, margin: 4, errorCorrectionLevel: 'M' });
+  }
+
+  /** Carga diferida de jsPDF (solo al descargar el PDF); separada para poder simularla en las pruebas */
+  cargarJsPdf(): Promise<unknown> {
+    return import('jspdf');
+  }
+
+  /**
+   * PDF imprimible del QR (RF-09, T4.7): una página A4 o carta con el nombre, "Escanea para valorar",
+   * el QR grande y la URL. Se genera en el navegador; en SSR la promesa se rechaza.
+   */
+  async generarPdf(token: string, nombre: string, tamano: TamanoPaginaQr = 'a4'): Promise<Blob> {
+    const imagenPng = await this.generarImagen(token, 1024);
+    const JsPdf = leerJsPdf(await this.cargarJsPdf());
+    return crearPdfQr(JsPdf, { nombre, imagenPng, enlace: this.obtenerEnlace(token), tamano });
   }
 }
 

@@ -14,6 +14,9 @@ import { AdminCatalogosComponent } from '../app/modules/admin/admin-catalogos/ad
 import { EmprendimientoDetailComponent } from '../app/modules/landing/emprendimiento-detail/emprendimiento-detail.component';
 import { ValoracionComponent } from '../app/modules/landing/valoracion/valoracion.component';
 import { CardsComponent } from '../app/layout/cards/cards.component';
+import { ResultadoAutoevaluacionComponent } from '../app/modules/emprendedor/resultado-autoevaluacion/resultado-autoevaluacion.component';
+import { AdminUmbralComponent } from '../app/modules/admin/admin-umbral/admin-umbral.component';
+import { resultadoPrueba, umbralPrueba } from './autoevaluacion-prueba';
 import { MENSAJE_410_ESCANEO, TOKEN_QR, errorApi, esperarHasta, formularioServicioPrueba } from './qr-prueba';
 
 /**
@@ -71,13 +74,17 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
             { id: 1, nombre: 'Turismo, hotelería y gastronomía', descripcion: 'Una descripción larga para comprobar que el texto se ajusta al ancho del teléfono sin salirse', orden: 12, activo: true },
             { id: 2, nombre: 'Otro', descripcion: null, orden: 15, activo: false }
           ]);
+        } else if (url.endsWith('/resultado')) {
+          peticion.flush(resultadoPrueba());
+        } else if (url.endsWith('/umbral-autoevaluacion')) {
+          peticion.flush(umbralPrueba());
         } else if (url.includes('/v1/qr/emprendimiento/')) {
           peticion.flush({ token: TOKEN_QR });
         } else if (url.includes('/v1/qr/')) {
           if (qrNoDisponible) {
             peticion.flush(errorApi(410, 'QR_NO_DISPONIBLE', MENSAJE_410_ESCANEO), { status: 410, statusText: 'Gone' });
           } else {
-            peticion.flush({ idEmprendimiento: 1 });
+            peticion.flush({ idEmprendimiento: 1, tipoFormulario: 'EVALUACION_SERVICIO', nombreComercial: 'Cafetería artesanal del puerto' });
           }
         } else if (url.includes('/v1/formularios/tipo/')) {
           peticion.flush(formularioServicioPrueba());
@@ -228,5 +235,22 @@ for (const anchoObjetivo of ANCHOS) describe(`RNF-01: vistas del Sprint 3 a ${an
     await esperarHasta(() => !!raiz.querySelector('.qr-imagen') || (fixture!.detectChanges(), false));
     fixture!.detectChanges();
     revisar(raiz.querySelector('.card-qr-panel > div') as HTMLElement, 'Cards (panel QR)');
+  });
+
+  // Sprint 4: resultado de la autoevaluación (RF-08) y umbral (RF-11b)
+  it('resultado de la autoevaluación por dimensión', async () => {
+    const raiz = await montar(ResultadoAutoevaluacionComponent);
+    const main = raiz.querySelector('main') as HTMLElement;
+    expect(main.querySelectorAll('[role="progressbar"]').length).toBe(3);
+    revisar(main, 'ResultadoAutoevaluacion');
+  });
+
+  it('umbral de autoevaluación del administrador', async () => {
+    const raiz = await montar(AdminUmbralComponent);
+    const main = raiz.querySelector('main') as HTMLElement;
+    expect(main.querySelector('.umbral-form')).not.toBeNull();
+    revisar(main, 'AdminUmbral');
+    const input = main.querySelector('.umbral-input') as HTMLElement;
+    expect(Math.round(input.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   });
 });

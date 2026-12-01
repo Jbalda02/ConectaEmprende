@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 import { AuthService } from '../auth.service';
 import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
+import { rutaInternaSegura } from '../../../core/utils/ruta-segura.util';
 
 /** Mismo texto que el backend para `CREDENCIALES_INVALIDAS`; se usa si la respuesta no trae `message` */
 const MENSAJE_CREDENCIALES_INVALIDAS = 'Correo o contraseña incorrectos';
@@ -39,12 +40,16 @@ export class LoginComponent {
   aviso: string | null = null;
   /** 'advertencia' cuando se llega por sesión expirada (RF-39); 'exito' en los demás casos */
   tipoAviso: 'exito' | 'advertencia' = 'exito';
+  /** Ruta interna a la que volver tras iniciar sesión (`?returnUrl=`); null si no viene o no es segura */
+  returnUrl: string | null = null;
 
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private authService: AuthService
+    private authService: AuthService,
+    private route: ActivatedRoute
   ) {
+    this.returnUrl = rutaInternaSegura(this.route.snapshot?.queryParamMap?.get('returnUrl'));
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', Validators.required]
@@ -94,17 +99,7 @@ export class LoginComponent {
           // Obtener perfil desde el backend y redirigir según rol
           this.authService.getPerfil().subscribe({
             next: (perfil) => {
-              const rol = perfil?.nombreRol;
-
-              if (rol === 'ADMINISTRADOR') {
-                this.router.navigate(['/admin']).finally(() => {
-                  this.loading = false;
-                });
-              } else {
-                this.router.navigate(['/inicio']).finally(() => {
-                  this.loading = false;
-                });
-              }
+              this.irTrasLogin(perfil?.nombreRol);
             },
             error: (errPerfil) => {
               console.error('Error al obtener el perfil:', errPerfil);
@@ -128,6 +123,26 @@ export class LoginComponent {
     } else {
       this.loginForm.markAllAsTouched();
     }
+  }
+
+  /**
+   * Destino tras iniciar sesión: el `returnUrl` (solo rutas internas, rutaInternaSegura) o, si no hay,
+   * /admin o /inicio según el rol. Si el `returnUrl` no se puede abrir (la ruta no existe: no hay ruta
+   * comodín, así que la navegación se rechaza; o termina en false sin otra navegación en curso), se va
+   * al destino por rol para no dejar al usuario en /login con la sesión abierta. Si un guard del
+   * destino redirigió (p. ej. a /acceso-denegado), se respeta esa redirección.
+   */
+  private irTrasLogin(rol: string | undefined): void {
+    const destinoPorRol = rol === 'ADMINISTRADOR' ? '/admin' : '/inicio';
+    const irPorRol = (): Promise<boolean> => this.router.navigate([destinoPorRol]);
+    const navegacion = this.returnUrl
+      ? this.router.navigateByUrl(this.returnUrl)
+        .then((ok) => (ok || this.router.getCurrentNavigation() ? ok : irPorRol()))
+        .catch(() => irPorRol())
+      : irPorRol();
+    navegacion.catch(() => false).finally(() => {
+      this.loading = false;
+    });
   }
 
   /**

@@ -1,8 +1,9 @@
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { ActivatedRouteSnapshot, CanActivate, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from '../../modules/auth/auth.service';
 import { SesionService } from './sesion.service';
+import { rutaInternaSegura } from '../utils/ruta-segura.util';
 
 /** Aviso del login cuando se abre sin sesión una ruta que la necesita */
 export const MENSAJE_INICIA_SESION = 'Inicia sesión para continuar.';
@@ -12,8 +13,7 @@ export const MENSAJE_INICIA_SESION = 'Inicia sesión para continuar.';
  * login con el aviso de `data.avisoLogin` (o uno genérico); con el token vencido cierra la sesión y
  * va al login con el aviso de sesión expirada (RF-39). En SSR deja pasar: no hay localStorage y el
  * guard vuelve a correr en el navegador al arrancar la app.
- *
- * El login todavía no admite `returnUrl` (siempre lleva a /inicio o /admin), así que no se conserva.
+ * En los dos casos pasa la ruta pedida como `returnUrl` (solo si es interna) para volver tras el login.
  */
 @Injectable({ providedIn: 'root' })
 export class SesionGuard implements CanActivate {
@@ -24,7 +24,7 @@ export class SesionGuard implements CanActivate {
     @Inject(PLATFORM_ID) private platformId: object
   ) {}
 
-  canActivate(route: ActivatedRouteSnapshot): boolean {
+  canActivate(route: ActivatedRouteSnapshot, state?: RouterStateSnapshot): boolean {
     if (!isPlatformBrowser(this.platformId)) {
       return true;
     }
@@ -32,13 +32,15 @@ export class SesionGuard implements CanActivate {
     if (token && !this.authService.isTokenExpired()) {
       return true;
     }
+    const returnUrl = rutaInternaSegura(state?.url);
     if (token) {
       this.authService.logout();
-      this.sesionService.irAlLoginPorVencimiento();
+      this.sesionService.irAlLoginPorVencimiento(undefined, returnUrl);
       return false;
     }
     const aviso = route.data?.['avisoLogin'];
     this.router.navigate(['/login'], {
+      ...(returnUrl ? { queryParams: { returnUrl } } : {}),
       state: { aviso: typeof aviso === 'string' && aviso ? aviso : MENSAJE_INICIA_SESION, tipoAviso: 'advertencia' }
     });
     return false;

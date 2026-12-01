@@ -27,15 +27,29 @@
 		role="alert">{{ error }}</p>
 
 	<!-- Acciones -->
-	<div *ngIf="imagen && !cargando && !confirmandoRegeneracion" class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+	<div *ngIf="imagen && !cargando && !confirmandoRegeneracion" class="flex flex-col gap-3 w-full">
+		<div class="flex flex-col sm:flex-row gap-3 w-full">
+			<label class="sr-only" for="qr-tamano-{{ emprendimientoId }}">Tamaño de página del PDF</label>
+			<select id="qr-tamano-{{ emprendimientoId }}" [value]="tamanoPdf" (change)="cambiarTamanoPdf($any($event.target).value)"
+				class="qr-tamano min-h-[44px] px-3 rounded-lg border border-gray-300 bg-white text-sm text-gray-700 sm:w-28">
+				<option value="a4">A4</option>
+				<option value="letter">Carta</option>
+			</select>
+			<button type="button" (click)="descargarPdf()" [disabled]="descargandoPdf"
+				class="qr-descargar-pdf flex-1 min-h-[44px] px-5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
+				{{ descargandoPdf ? 'Preparando PDF...' : 'Descargar PDF para imprimir' }}
+			</button>
+		</div>
+		<div class="flex flex-col sm:flex-row gap-3 w-full">
 		<button type="button" (click)="descargar()" [disabled]="descargando"
-			class="qr-descargar min-h-[44px] px-5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
-			{{ descargando ? 'Preparando...' : 'Descargar QR' }}
+			class="qr-descargar flex-1 min-h-[44px] px-5 rounded-lg border border-orange-500 text-orange-600 hover:bg-orange-50 text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
+			{{ descargando ? 'Preparando...' : 'Descargar PNG' }}
 		</button>
 		<button type="button" (click)="pedirRegeneracion()"
-			class="qr-regenerar min-h-[44px] px-5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold">
+			class="qr-regenerar flex-1 min-h-[44px] px-5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold">
 			Regenerar QR
 		</button>
+		</div>
 	</div>
 
 	<!-- Reintentar si no se pudo obtener -->

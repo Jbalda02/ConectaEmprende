@@ -92,6 +92,18 @@ describe('EmprendimientoQrService', () => {
     });
   });
 
+  it('genera el PDF imprimible con jsPDF cargado de forma diferida (también si llega como default)', async () => {
+    const real = await servicio.cargarJsPdf();
+    spyOn(servicio, 'cargarJsPdf').and.resolveTo({ default: real });
+    const pdf = await servicio.generarPdf(TOKEN_QR, 'Cafeteria del Puerto');
+    expect(pdf.type).toBe('application/pdf');
+    const contenido = new TextDecoder('latin1').decode(await pdf.arrayBuffer());
+    expect(contenido).toContain('Escanea para valorar');
+    expect(contenido).toContain(`/valoracion/qr/${TOKEN_QR}`);
+    // La imagen del QR (1024 px) va comprimida: el PDF no pesa megas
+    expect(pdf.size).toBeLessThan(200_000);
+  });
+
   it('traduce los errores del dueño y del visitante a mensajes de negocio', () => {
     expect(mensajeErrorQrGestion(errorHttp(0))).toBe(MENSAJE_SIN_CONEXION);
     expect(mensajeErrorQrGestion(errorHttp(403, errorApi(403, 'ACCESO_DENEGADO', 'x')))).toContain('No tienes permiso');

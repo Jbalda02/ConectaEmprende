@@ -11,6 +11,7 @@ import { Notificacion } from '../../../../core/types/notificacion.types';
 import { NotificacionesService } from '../../../../core/services/notification.service';
 import { Router } from '@angular/router';
 import { AutoevaluacionComponent } from '../../autoevaluacion/autoevaluacion.component';
+import { MetadataSolicitudAutoevaluacion } from '../../../../core/types/autoevaluacion.types';
 
 @Component({
   selector: 'app-seccion-mensajeria',
@@ -95,25 +96,65 @@ export class SeccionMensajeriaComponent implements OnInit {
     return new Date(fechaIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
+  /** Solicitud de autoevaluación (tipo AUTOEVALUACION_REQUERIDA, docs/api/autoevaluacion.md) */
+  esSolicitudAutoevaluacion(notificacion: Notificacion): boolean {
+    return notificacion.tipoNombre === 'Autoevaluación Requerida'
+      || notificacion.tipoNombre === 'AUTOEVALUACION_REQUERIDA'
+      || notificacion.titulo === 'Autoevaluación requerida';
+  }
+
+  /**
+   * Resumen de por qué se pidió la autoevaluación, con la metadata del Sprint 4 (promedio, umbral y
+   * canal). Las notificaciones anteriores no la traen: entonces no se muestra nada.
+   */
+  detalleSolicitud(notificacion: Notificacion): string {
+    if (!this.esSolicitudAutoevaluacion(notificacion)) {
+      return '';
+    }
+    const meta = (notificacion.metadata ?? {}) as MetadataSolicitudAutoevaluacion;
+    const partes: string[] = [];
+    if (typeof meta.promedio === 'number' && Number.isFinite(meta.promedio)) {
+      const umbral = typeof meta.umbral === 'number' && Number.isFinite(meta.umbral)
+        ? ` (umbral ${this.numero(meta.umbral, 1)})` : '';
+      partes.push(`Promedio ${this.numero(meta.promedio, 2)} de 5${umbral}`);
+    }
+    if (meta.canalOrigen === 'QR') {
+      partes.push('valoración por código QR');
+    } else if (meta.canalOrigen === 'ENLACE') {
+      partes.push('valoración desde la ficha pública');
+    }
+    return partes.join(' · ');
+  }
+
+  private numero(valor: number, decimales: number): string {
+    return valor.toLocaleString('es', { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+  }
+
   abrirNotificacion(notificacion: Notificacion): void {
-    
-    if (notificacion.tipoNombre === 'Autoevaluación Requerida' || 
-      notificacion.titulo === 'Autoevaluación requerida') {
-    
-        const idRespuestaValoracion = notificacion.enlace;
-        this.dialog.open(AutoevaluacionComponent, {
-          width: '90vw',
-          maxWidth: '1200px',
-          maxHeight: '90vh',
-          data: { 
-            idEmprendimiento: notificacion.emprendimientoId, 
-            idRespuestaValoracion: idRespuestaValoracion 
-          },
-          panelClass: 'custom-dialog-container',
-          disableClose: true
-        });
-        return;
+    if (this.esSolicitudAutoevaluacion(notificacion)) {
+      // id de la valoración que la originó: metadata.idValoracion (Sprint 4) o, si no, el enlace
+      const meta = (notificacion.metadata ?? {}) as MetadataSolicitudAutoevaluacion;
+      const idRespuestaValoracion = Number(meta.idValoracion ?? notificacion.enlace);
+      const ref = this.dialog.open(AutoevaluacionComponent, {
+        width: '90vw',
+        maxWidth: '1200px',
+        maxHeight: '90vh',
+        data: {
+          idEmprendimiento: notificacion.emprendimientoId,
+          idRespuestaValoracion
+        },
+        panelClass: 'custom-dialog-container',
+        disableClose: true
+      });
+      // Tras enviarla, se muestra su resultado por dimensión (RF-08)
+      ref.afterClosed().subscribe((resultado) => {
+        const idAutoevaluacion = Number(resultado?.idAutoevaluacion);
+        if (resultado?.success && idAutoevaluacion > 0) {
+          this._router.navigate(['/autoevaluacion/resultado', idAutoevaluacion]);
         }
+      });
+      return;
+    }
     
     // Abrir modal con los datos de la notificación
     const dialogRef = this.dialog.open(DetailsMensajeriaComponent, {
@@ -125,8 +166,6 @@ export class SeccionMensajeriaComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(result => {
-      console.log('Modal cerrado:', result);
-      
       // Si el modal devuelve que se marcó como leída, actualizar localmente
       if (result?.marcarComoLeida) {
         notificacion.leida = true;

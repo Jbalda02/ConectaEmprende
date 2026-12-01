@@ -112,6 +112,12 @@
 											title="Ver detalle de la autoevaluación">
 											<mat-icon>visibility</mat-icon>
 										</button>
+										<!-- Resultado por dimensión (RF-08, T4.6) -->
+										<a [routerLink]="['/autoevaluacion/resultado', auto.idAutoevaluacion]" mat-icon-button
+											class="autoevaluacion-ver-resultado text-orange-600 hover:text-orange-800"
+											title="Ver el resultado por dimensión" aria-label="Ver el resultado por dimensión">
+											<mat-icon>bar_chart</mat-icon>
+										</a>
 									</div>
 								</td>
 							</tr>
