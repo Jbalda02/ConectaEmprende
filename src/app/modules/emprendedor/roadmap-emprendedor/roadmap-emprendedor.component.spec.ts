@@ -43,9 +43,16 @@ describe('RoadmapEmprendedorComponent (RF-12 a RF-17)', () => {
   }
 
   afterEach(() => {
+    // Las pruebas de funciones puras no montan el componente: sin TestBed no hay controlador HTTP
+    if (!http) {
+      localStorage.clear();
+      return;
+    }
     http.match((r) => r.url.endsWith('/foto')).forEach((r) =>
       r.flush({ fotoUrl: null, fotoMiniaturaUrl: null, fotoActualizada: null, fotoUrlExpiraEn: null }));
     http.verify();
+    // Sin esto, una prueba pura que corra después vería el controlador de la prueba anterior
+    http = undefined as unknown as HttpTestingController;
     localStorage.clear();
   });
 

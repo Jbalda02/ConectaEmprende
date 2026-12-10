@@ -23,6 +23,7 @@ import { CODIGO_CONSENTIMIENTO_REQUERIDO } from '../../../core/types/consentimie
 import { ErrorApi } from '../../../core/types/api-error.types';
 import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
 import { rutaInternaSegura } from '../../../core/utils/ruta-segura.util';
+import { FormatoMensajePipe } from './formato-mensaje.pipe';
 
 /** Mensaje en pantalla: el del usuario se muestra antes de que responda el servidor */
 interface MensajeVista extends MensajeAsistente {
@@ -35,23 +36,32 @@ interface ConversacionActiva {
   idEmprendimiento: number | null;
 }
 
+/** "Hola Ana, soy Lucy. Estoy lista para ayudarte." (solo el primer nombre) */
+export function saludoDeLucy(nombre: string | null | undefined): string {
+  const pila = (nombre ?? '').trim().split(/\s+/)[0];
+  return pila ? `Hola ${pila}, soy Lucy. Estoy lista para ayudarte.` : 'Hola, soy Lucy. Estoy lista para ayudarte.';
+}
+
 const MENSAJE_DEGRADADO_GENERICO =
   'El servicio de IA no está disponible en este momento. Te damos una respuesta básica con tus datos; intenta de nuevo en unos minutos.';
 
 /**
  * Asistente conversacional del emprendedor (RF-18 a RF-22): conversación en lenguaje natural sobre los
  * datos reales de sus emprendimientos, historial persistente, preguntas sugeridas, límite de uso y aviso
- * de respuestas degradadas. Sin streaming (el contrato no lo ofrece). El contenido del modelo se muestra
- * como texto plano con interpolación; nunca con innerHTML. Contrato: docs/api/asistente.md.
+ * de respuestas degradadas. Sin streaming (el contrato no lo ofrece). La asistente se llama Lucy. Sus
+ * respuestas admiten negrita, cursiva y listas, dibujadas con interpolación (FormatoMensajePipe); nunca con
+ * innerHTML. Contrato: docs/api/asistente.md.
  */
 @Component({
   selector: 'app-asistente',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, NavbarComponent, FooterComponent],
+  imports: [CommonModule, FormsModule, RouterLink, NavbarComponent, FooterComponent, FormatoMensajePipe],
   templateUrl: './asistente.component.html'
 })
 export class AsistenteComponent implements OnInit, OnDestroy {
   readonly maximo = MAXIMO_MENSAJE_ASISTENTE;
+  /** Bienvenida con el nombre de pila del usuario guardado al iniciar sesión */
+  saludo = 'Hola, soy Lucy. Estoy lista para ayudarte.';
 
   conversaciones: ConversacionResumen[] = [];
   activa: ConversacionActiva | null = null;
@@ -90,6 +100,7 @@ export class AsistenteComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.saludo = saludoDeLucy(this.authService.getPerfilLocal()?.nombre);
     this.subs.add(
       this.consentimiento.obtenerEstado().subscribe({
         next: (estado) => (this.consentimientoVigente = estado.vigente),

@@ -8,7 +8,7 @@
 		</a>
 
 		<header class="mb-4">
-			<h1 class="text-2xl sm:text-3xl font-bold text-[#276BC7]">Asistente de tu emprendimiento</h1>
+			<h1 class="text-2xl sm:text-3xl font-bold text-[#276BC7]">Lucy, tu asistente</h1>
 			<p class="text-sm text-gray-600 mt-1">
 				Pregunta en tus palabras por tus visualizaciones, valoraciones, autoevaluaciones o el avance de tu
 				roadmap. Responde con los datos registrados en la plataforma.
@@ -62,8 +62,8 @@
 
 					<!-- Preguntas sugeridas (RF-22) -->
 					<div *ngIf="!mensajes.length && !cargandoMensajes" class="asistente-bienvenida py-2">
-						<p class="text-sm text-gray-700 mb-3">
-							Hola. Soy el asistente de Conecta Emprende. ¿En qué te ayudo hoy?
+						<p class="asistente-saludo text-sm text-gray-700 mb-3">
+							<span class="font-semibold">{{ saludo }}</span> ¿En qué te ayudo hoy?
 						</p>
 						<div *ngIf="preguntas.length" class="asistente-sugeridas flex flex-col sm:flex-row sm:flex-wrap gap-2"
 							role="group" aria-label="Preguntas sugeridas">
@@ -80,9 +80,25 @@
 						<div class="asistente-mensaje max-w-[85%] min-w-0 rounded-2xl px-3 py-2"
 							[ngClass]="m.rol === 'USUARIO' ? 'asistente-mensaje-usuario bg-[#276BC7] text-white rounded-br-sm' : 'asistente-mensaje-respuesta bg-gray-100 text-gray-900 rounded-bl-sm'"
 							[class.opacity-70]="m.pendiente">
-							<span class="sr-only">{{ m.rol === 'USUARIO' ? 'Tú:' : 'Asistente:' }}</span>
-							<!-- Texto plano: whitespace-pre-line respeta los saltos de línea sin interpretar HTML -->
-							<p class="text-sm whitespace-pre-line break-words">{{ m.contenido }}</p>
+							<span class="sr-only">{{ m.rol === 'USUARIO' ? 'Tú:' : 'Lucy:' }}</span>
+							<!-- Mensaje del usuario: texto plano; saltos de línea respetados sin interpretar HTML -->
+							<p *ngIf="m.rol === 'USUARIO'" class="text-sm whitespace-pre-line break-words">{{ m.contenido }}</p>
+							<!-- Respuesta de Lucy: negrita, cursiva y listas dibujadas con interpolación, nunca innerHTML -->
+							<div *ngIf="m.rol !== 'USUARIO'" class="asistente-formato text-sm break-words space-y-2">
+								<ng-container *ngFor="let b of m.contenido | formatoMensaje">
+									<p *ngIf="b.tipo === 'parrafo'">
+										<ng-container *ngFor="let l of b.lineas; let ultima = last">
+											<ng-container *ngTemplateOutlet="lineaFormato; context: { $implicit: l }"></ng-container><br *ngIf="!ultima">
+										</ng-container>
+									</p>
+									<ul *ngIf="b.tipo === 'lista' && !b.ordenada" class="list-disc pl-5 space-y-1">
+										<li *ngFor="let e of b.elementos"><ng-container *ngTemplateOutlet="lineaFormato; context: { $implicit: e }"></ng-container></li>
+									</ul>
+									<ol *ngIf="b.tipo === 'lista' && b.ordenada" class="list-decimal pl-5 space-y-1">
+										<li *ngFor="let e of b.elementos"><ng-container *ngTemplateOutlet="lineaFormato; context: { $implicit: e }"></ng-container></li>
+									</ol>
+								</ng-container>
+							</div>
 							<p class="text-[11px] mt-1" [ngClass]="m.rol === 'USUARIO' ? 'text-blue-100' : 'text-gray-500'">
 								{{ m.pendiente ? 'Enviando...' : (m.fecha | date:'dd/MM HH:mm') }}
 								<span *ngIf="m.rol === 'ASISTENTE' && m.degradado" class="asistente-degradado font-semibold text-amber-800"> · Respuesta básica (sin IA)</span>
@@ -99,7 +115,7 @@
 								<span class="w-1.5 h-1.5 rounded-full bg-gray-500 animate-bounce [animation-delay:150ms]"></span>
 								<span class="w-1.5 h-1.5 rounded-full bg-gray-500 animate-bounce [animation-delay:300ms]"></span>
 							</span>
-							El asistente está escribiendo…
+							Lucy está escribiendo…
 						</div>
 					</div>
 				</div>
@@ -157,3 +173,8 @@
 
 	<app-footer></app-footer>
 </div>
+
+<!-- Fragmentos de una línea con su estilo (sin HTML del modelo) -->
+<ng-template #lineaFormato let-linea>
+	<ng-container *ngFor="let f of linea"><strong *ngIf="f.negrita && !f.cursiva">{{ f.texto }}</strong><em *ngIf="f.cursiva && !f.negrita">{{ f.texto }}</em><strong *ngIf="f.negrita && f.cursiva"><em>{{ f.texto }}</em></strong><ng-container *ngIf="!f.negrita && !f.cursiva">{{ f.texto }}</ng-container></ng-container>
+</ng-template>
