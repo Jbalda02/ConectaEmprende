@@ -1,5 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -20,6 +20,8 @@ import { CODIGO_CONSENTIMIENTO_REQUERIDO } from '../../../core/types/consentimie
 import { ErrorApi } from '../../../core/types/api-error.types';
 import { leerErrorApi, mensajeErrorInesperado } from '../../../core/utils/api-error.util';
 import { rutaInternaSegura } from '../../../core/utils/ruta-segura.util';
+import { RoadmapCaminoComponent } from './roadmap-camino.component';
+import { colorFase, tinteFase } from './roadmap-colores';
 
 /** Mensaje si el emprendedor no acepta el consentimiento y el backend no trae uno */
 const MENSAJE_SIN_CONSENTIMIENTO =
@@ -29,13 +31,15 @@ const MENSAJE_SIN_CONSENTIMIENTO =
  * Roadmap de un emprendimiento (RF-12 a RF-15, RF-17): fases y tareas con su avance, generación y
  * regeneración a pedido (con confirmación), tareas manuales que el emprendedor marca, tareas de hito que
  * cierra el sistema y retroalimentación "útil / no aplica". Si la IA falló, el roadmap es la plantilla
- * base (`degradado`) y se avisa. Contrato: docs/api/roadmap.md.
+ * base (`degradado`) y se avisa. Las fases se despliegan y contraen; a la derecha, un camino en forma de
+ * serpiente muestra las fases y su avance (como el primer roadmap). Contrato: docs/api/roadmap.md.
  */
 @Component({
   selector: 'app-roadmap-emprendedor',
   standalone: true,
-  imports: [CommonModule, RouterLink, NavbarComponent, FooterComponent],
-  templateUrl: './roadmap-emprendedor.component.html'
+  imports: [CommonModule, RouterLink, NavbarComponent, FooterComponent, RoadmapCaminoComponent],
+  templateUrl: './roadmap-emprendedor.component.html',
+  styleUrls: ['./roadmap-emprendedor.component.css']
 })
 export class RoadmapEmprendedorComponent implements OnInit, OnDestroy {
   idEmprendimiento = 0;
@@ -55,6 +59,14 @@ export class RoadmapEmprendedorComponent implements OnInit, OnDestroy {
   tareasOcupadas = new Set<number>();
   /** Error por tarea (marcar o retroalimentar) */
   erroresTarea: Record<number, string> = {};
+  /** Fases desplegadas (por orden). Al cargar, solo la fase actual */
+  abiertas = new Set<number>();
+
+  readonly colorFase = colorFase;
+  readonly tinteFase = tinteFase;
+  /** Circunferencias de los anillos de avance (radios 42 y 21 en sus viewBox) */
+  readonly circunferenciaAvance = 2 * Math.PI * 42;
+  readonly circunferenciaFase = 2 * Math.PI * 21;
 
   private subs = new Subscription();
 
@@ -63,7 +75,8 @@ export class RoadmapEmprendedorComponent implements OnInit, OnDestroy {
     private router: Router,
     private roadmapService: RoadmapService,
     private authService: AuthService,
-    private sesionService: SesionService
+    private sesionService: SesionService,
+    @Inject(PLATFORM_ID) private platformId: object
   ) {}
 
   ngOnInit(): void {
@@ -89,6 +102,7 @@ export class RoadmapEmprendedorComponent implements OnInit, OnDestroy {
       this.roadmapService.obtener(this.idEmprendimiento).subscribe({
         next: (roadmap) => {
           this.roadmap = roadmap;
+          this.abrirFaseActual();
           this.cargando = false;
         },
         error: (err) => {
@@ -156,6 +170,7 @@ export class RoadmapEmprendedorComponent implements OnInit, OnDestroy {
       peticion.pipe(finalize(() => (this.generando = false))).subscribe({
         next: (roadmap) => {
           this.roadmap = roadmap;
+          this.abrirFaseActual();
           this.sinRoadmap = false;
           this.erroresTarea = {};
           this.aviso = regenerar ? `Se creó la versión ${roadmap.version} de tu roadmap.` : 'Tu roadmap está listo.';
@@ -273,6 +288,59 @@ export class RoadmapEmprendedorComponent implements OnInit, OnDestroy {
       faseActual: faseActual ? { orden: faseActual.orden, nombre: faseActual.nombre } : null,
       siguienteTarea: siguiente ? { id: siguiente.id, titulo: siguiente.titulo } : null
     };
+  }
+
+  // ---------- Fases desplegables y camino ----------
+
+  /** Al cargar o generar: abierta la fase actual; si no hay (todo completado o heredado), la primera */
+  private abrirFaseActual(): void {
+    const fases = this.roadmap?.fases ?? [];
+    const orden = this.roadmap?.faseActual?.orden ?? (this.esHeredado ? fases[0]?.orden : undefined);
+    this.abiertas = new Set(orden !== undefined ? [orden] : []);
+  }
+
+  estaAbierta(fase: FaseRoadmap): boolean {
+    return this.abiertas.has(fase.orden);
+  }
+
+  alternarFase(fase: FaseRoadmap): void {
+    const abiertas = new Set(this.abiertas);
+    if (abiertas.has(fase.orden)) {
+      abiertas.delete(fase.orden);
+    } else {
+      abiertas.add(fase.orden);
+    }
+    this.abiertas = abiertas;
+  }
+
+  get todasAbiertas(): boolean {
+    const fases = this.roadmap?.fases ?? [];
+    return fases.length > 0 && fases.every((f) => this.abiertas.has(f.orden));
+  }
+
+  expandirTodo(): void {
+    this.abiertas = new Set((this.roadmap?.fases ?? []).map((f) => f.orden));
+  }
+
+  contraerTodo(): void {
+    this.abiertas = new Set();
+  }
+
+  /** Desde el camino: abre la fase y la lleva a la vista */
+  irAFase(orden: number): void {
+    this.abiertas = new Set([...this.abiertas, orden]);
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    setTimeout(() => {
+      const elemento = document.getElementById(`roadmap-fase-${orden}`);
+      elemento?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      elemento?.querySelector<HTMLButtonElement>('.roadmap-fase-cabecera')?.focus({ preventScroll: true });
+    });
+  }
+
+  faseCompleta(fase: FaseRoadmap): boolean {
+    return fase.avance.totalTareas > 0 && fase.avance.completadas >= fase.avance.totalTareas;
   }
 
   // ---------- Presentación ----------

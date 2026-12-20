@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { NavbarAdminComponent } from '../../../layout/navbar-admin/navbar-admin.component';
 import { AuthService } from '../../auth/auth.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
+import { ConsumoIaService } from '../../../core/services/consumo-ia.service';
+import { ReporteConsumoIa } from '../../../core/types/consumo-ia.types';
 import { 
   EmprendimientoMenosVisto,
   EmprendimientoTop,
@@ -72,6 +74,8 @@ export class AdminDashboardComponent implements OnInit {
 
   // Loading states
   isLoading = true;
+  /** Resumen del consumo de IA de los últimos 30 días (RF-33); null si no se pudo cargar */
+  consumoIa: ReporteConsumoIa | null = null;
   errorMessage = '';
 
   genero: string | null = null;
@@ -86,7 +90,8 @@ export class AdminDashboardComponent implements OnInit {
 
   constructor(
     private authService: AuthService,
-    private dashboardService: DashboardService
+    private dashboardService: DashboardService,
+    private consumoIaService: ConsumoIaService
   ) {}
 
   ngOnInit() {
@@ -111,6 +116,21 @@ export class AdminDashboardComponent implements OnInit {
     
     // Cargar preguntas de formularios
     this.cargarPreguntasFormularios();
+
+    // Consumo de IA (RF-33): si falla, la tarjeta no se muestra y el resto del panel sigue igual
+    this.consumoIaService.reporte().pipe(catchError(() => of(null))).subscribe((r) => (this.consumoIa = r));
+  }
+
+  /** USD con centavos, o con 4 decimales si es menos de un centavo */
+  usdIa(valor: number | null | undefined): string {
+    const v = valor ?? 0;
+    const decimales = v !== 0 && Math.abs(v) < 0.01 ? 4 : 2;
+    return v.toLocaleString('es', { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+  }
+
+  /** Mismo formato que la página de consumo: 50.993 */
+  numeroIa(valor: number | null | undefined): string {
+    return (valor ?? 0).toLocaleString('es');
   }
 
   cargarDatos() {

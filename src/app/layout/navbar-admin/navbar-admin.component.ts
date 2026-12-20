@@ -45,6 +45,12 @@ export class NavbarAdminComponent {
       icono: 'autoevaluacion' as const
     },
     {
+      // RF-33: tokens y costo estimado de la IA
+      nombre: 'Consumo de IA',
+      enlace: '/admin/consumo-ia',
+      icono: 'ia' as const
+    },
+    {
       nombre: 'Eventos',
       enlace: '/admin/evento',
       icono: 'eventos' as const

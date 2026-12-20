@@ -35,8 +35,8 @@ describe('AdminDashboardComponent', () => {
 
   it('usa el HttpClient raíz: las peticiones pasan por el backend de pruebas y el authInterceptor', () => {
     const peticiones = http.match((req) => req.url.startsWith(environment.api_url));
-    // forkJoin de métricas (7) + formularios de servicio y producto (2)
-    expect(peticiones.length).toBe(9);
+    // forkJoin de métricas (7) + formularios de servicio y producto (2) + consumo de IA (1)
+    expect(peticiones.length).toBe(10);
     for (const peticion of peticiones) {
       expect(peticion.request.headers.get('Authorization')).toBe('Bearer token-admin');
     }

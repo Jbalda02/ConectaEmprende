@@ -281,6 +281,57 @@ describe('RoadmapEmprendedorComponent (RF-12 a RF-17)', () => {
     expect(html().querySelector('.roadmap-error')?.textContent).toContain('no es válido');
   });
 
+  it('fases desplegables: al cargar solo la fase actual está abierta; la cabecera la abre y la cierra', async () => {
+    await montarCon();
+    const cabeceras = Array.from(html().querySelectorAll<HTMLButtonElement>('.roadmap-fase-cabecera'));
+    expect(cabeceras.length).toBe(2);
+    expect(cabeceras[0].getAttribute('aria-expanded')).toBe('true');
+    expect(cabeceras[1].getAttribute('aria-expanded')).toBe('false');
+    const cuerpo2 = html().querySelector<HTMLElement>('#' + cabeceras[1].getAttribute('aria-controls'))!;
+    expect(cuerpo2.getAttribute('aria-hidden')).toBe('true');
+    // Las tareas de la fase cerrada siguen en la página, ocultas
+    expect(cuerpo2.querySelectorAll('.roadmap-tarea').length).toBe(2);
+    expect(getComputedStyle(cuerpo2.querySelector('.fase-contenido')!).visibility).toBe('hidden');
+
+    cabeceras[1].click();
+    fixture.detectChanges();
+    expect(cabeceras[1].getAttribute('aria-expanded')).toBe('true');
+    expect(cuerpo2.getAttribute('aria-hidden')).toBeNull();
+    cabeceras[0].click();
+    fixture.detectChanges();
+    expect(cabeceras[0].getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('"Expandir todas" y "Contraer todas" abren y cierran todas las fases', async () => {
+    await montarCon();
+    const alternar = boton('.roadmap-expandir');
+    expect(alternar.textContent).toContain('Expandir todas');
+    alternar.click();
+    fixture.detectChanges();
+    const abiertas = () => Array.from(html().querySelectorAll('.roadmap-fase-cabecera'))
+      .filter((c) => c.getAttribute('aria-expanded') === 'true').length;
+    expect(abiertas()).toBe(2);
+    expect(alternar.textContent).toContain('Contraer todas');
+    alternar.click();
+    fixture.detectChanges();
+    expect(abiertas()).toBe(0);
+  });
+
+  it('el camino en serpiente muestra las fases con su avance y, al pulsar una, la abre', async () => {
+    await montarCon();
+    const caminos = html().querySelectorAll('app-roadmap-camino');
+    // Uno vertical (pantallas grandes) y uno horizontal (celular)
+    expect(caminos.length).toBe(2);
+    const fase2 = Array.from(html().querySelectorAll<HTMLButtonElement>('app-roadmap-camino button.camino-boton'))
+      .find((b) => b.getAttribute('aria-label')?.includes('fase 2'))!;
+    expect(fase2.getAttribute('aria-label')).toContain('Validación, 50 % completado');
+    fase2.click();
+    fixture.detectChanges();
+    expect(html().querySelectorAll('.roadmap-fase-cabecera')[1].getAttribute('aria-expanded')).toBe('true');
+    // El camino no agrega barras de progreso: siguen siendo la global y una por fase
+    expect(html().querySelectorAll('[role="progressbar"]').length).toBe(3);
+  });
+
   it('calcularAvance redondea a un decimal como el backend', () => {
     const t = (estado: 'PENDIENTE' | 'COMPLETADA') => tareaPrueba({ estado });
     expect(calcularAvance([t('COMPLETADA'), t('PENDIENTE'), t('PENDIENTE')]).porcentaje).toBe(33.3);

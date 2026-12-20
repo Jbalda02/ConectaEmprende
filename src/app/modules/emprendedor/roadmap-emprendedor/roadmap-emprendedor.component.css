@@ -1,0 +1,310 @@
+/* ---------- Entrada ---------- */
+
+.animar-entrada {
+  animation: roadmap-subir 0.5s ease-out backwards;
+}
+
+/* ---------- Tarjeta de fase ---------- */
+
+.fase-tarjeta {
+  position: relative;
+  overflow: hidden;
+  animation: roadmap-subir 0.5s ease-out backwards;
+  transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+
+/* Franja de color de la fase a la izquierda */
+.fase-tarjeta::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: var(--color-fase, #276bc7);
+}
+
+.fase-tarjeta:hover {
+  box-shadow: 0 10px 25px -12px rgba(15, 23, 42, 0.25);
+  transform: translateY(-1px);
+}
+
+.fase-tarjeta.fase-actual {
+  border-width: 2px;
+  box-shadow: 0 12px 28px -14px var(--color-fase, #276bc7);
+}
+
+.roadmap-fase-cabecera {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.roadmap-fase-cabecera:hover {
+  background-color: rgba(15, 23, 42, 0.03);
+}
+
+.roadmap-fase-cabecera:focus-visible {
+  outline: 3px solid var(--color-fase, #276bc7);
+  outline-offset: -3px;
+}
+
+.fase-chevron {
+  transition: transform 0.3s ease;
+}
+
+.fase-abierta .fase-chevron {
+  transform: rotate(180deg);
+}
+
+.fase-insignia {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.roadmap-fase-cabecera:hover .fase-insignia {
+  transform: scale(1.08) rotate(-6deg);
+}
+
+.fase-anillo,
+.avance-anillo {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fase-barra,
+.avance-barra {
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: roadmap-barra 1s ease-out backwards;
+}
+
+.fase-lograda {
+  animation: roadmap-saltar 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.punto-vivo {
+  animation: roadmap-latido 1.6s ease-in-out infinite;
+}
+
+/* ---------- Contenido desplegable (las tareas siguen en el DOM) ---------- */
+
+.fase-cuerpo {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s ease;
+}
+
+.fase-cuerpo.abierta {
+  grid-template-rows: 1fr;
+}
+
+.fase-contenido {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s ease, visibility 0s linear 0.35s;
+}
+
+.fase-cuerpo.abierta .fase-contenido {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.3s ease 0.05s, visibility 0s;
+}
+
+/* ---------- Tareas ---------- */
+
+.tarea {
+  transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+}
+
+.fase-cuerpo.abierta .tarea {
+  animation: roadmap-subir 0.4s ease-out backwards;
+}
+
+.tarea:hover {
+  transform: translateX(2px);
+}
+
+.tarea-siguiente {
+  animation: roadmap-brillo 2.4s ease-in-out infinite;
+}
+
+.fase-cuerpo.abierta .tarea-siguiente {
+  animation: roadmap-subir 0.4s ease-out backwards, roadmap-brillo 2.4s ease-in-out 0.4s infinite;
+}
+
+.tarea-hecha .tarea-marca {
+  animation: roadmap-saltar 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- Avance general ---------- */
+
+/* Fondo con dos círculos de luz que se desplazan (sin elementos que se salgan de la tarjeta) */
+.avance-fondo {
+  background-color: #276bc7;
+  background-image:
+    radial-gradient(circle at var(--luz-x, 88%) 10%, rgba(255, 255, 255, 0.18) 0 70px, transparent 71px),
+    radial-gradient(circle at 62% 115%, rgba(255, 255, 255, 0.12) 0 60px, transparent 61px),
+    linear-gradient(135deg, #276bc7 0%, #0b7a94 55%, #4f7a43 100%);
+  animation: roadmap-subir 0.5s ease-out backwards, roadmap-luz 8s ease-in-out infinite;
+}
+
+@property --luz-x {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 88%;
+}
+
+/* ---------- Generando y vacío ---------- */
+
+.generando-puntos span {
+  animation: roadmap-rebote 1s ease-in-out infinite;
+}
+
+.generando-pasos span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: roadmap-rotar-texto 6s ease-in-out infinite;
+}
+
+.generando-pasos span:nth-child(2) {
+  animation-delay: 2s;
+}
+
+.generando-pasos span:nth-child(3) {
+  animation-delay: 4s;
+}
+
+.vacio-hito {
+  animation: roadmap-saltar 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+/* ---------- Camino lateral ---------- */
+
+.camino-lateral {
+  max-height: calc(100vh - 7rem);
+  overflow-y: auto;
+}
+
+/* ---------- Animaciones ---------- */
+
+@keyframes roadmap-subir {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes roadmap-barra {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes roadmap-saltar {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes roadmap-latido {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes roadmap-brillo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.18);
+  }
+}
+
+@keyframes roadmap-luz {
+  0%,
+  100% {
+    --luz-x: 88%;
+  }
+  50% {
+    --luz-x: 72%;
+  }
+}
+
+@keyframes roadmap-rebote {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes roadmap-rotar-texto {
+  0%,
+  33% {
+    opacity: 0;
+  }
+  5%,
+  28% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animar-entrada,
+  .fase-tarjeta,
+  .fase-barra,
+  .avance-barra,
+  .fase-lograda,
+  .punto-vivo,
+  .tarea,
+  .fase-cuerpo.abierta .tarea,
+  .tarea-siguiente,
+  .fase-cuerpo.abierta .tarea-siguiente,
+  .tarea-hecha .tarea-marca,
+  .avance-fondo,
+  .generando-puntos span,
+  .vacio-hito {
+    animation: none;
+  }
+
+  .generando-pasos span {
+    animation: none;
+  }
+
+  .generando-pasos span:first-child {
+    opacity: 1;
+  }
+
+  .fase-cuerpo,
+  .fase-contenido,
+  .fase-cuerpo.abierta .fase-contenido,
+  .fase-chevron,
+  .fase-anillo,
+  .avance-anillo,
+  .fase-barra,
+  .avance-barra,
+  .fase-tarjeta,
+  .tarea {
+    transition: none;
+  }
+
+  .fase-tarjeta:hover,
+  .tarea:hover,
+  .roadmap-fase-cabecera:hover .fase-insignia {
+    transform: none;
+  }
+}

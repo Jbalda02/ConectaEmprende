@@ -1,0 +1,264 @@
+:host {
+  display: block;
+}
+
+/* ---------- Serpiente ---------- */
+
+.camino-base {
+  fill: none;
+  stroke: #e5e7eb;
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: camino-dibujar 1.2s ease-out forwards;
+}
+
+/* Tramo de una fase: se llena con su color según el avance (--recorrido = 100 - avance) */
+.camino-tramo {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: var(--recorrido, 100);
+  transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: camino-llenar 1s ease-out backwards;
+}
+
+/* ---------- Nodos ---------- */
+
+.camino-nodo {
+  animation: camino-aparecer 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  transition: transform 0.25s ease;
+}
+
+.camino-nodo.enfocado {
+  transform: scale(1.12);
+}
+
+.camino-anillo-fondo {
+  fill: #ffffff;
+  stroke: #e5e7eb;
+  stroke-width: 5;
+}
+
+.camino-anillo {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.camino-disco {
+  stroke-width: 2;
+  transition: fill 0.4s ease;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15));
+}
+
+.camino-numero {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.camino-check {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: camino-trazar 0.5s ease-out 0.3s forwards;
+}
+
+.camino-halo {
+  opacity: 0.25;
+  animation: camino-latido 2s ease-in-out infinite;
+}
+
+/* ---------- Meta y "Tú estás aquí" ---------- */
+
+.camino-meta {
+  animation: camino-aparecer 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.camino-meta-disco {
+  fill: #ffffff;
+  stroke: #d1d5db;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.camino-meta-disco.lograda {
+  fill: #fef3c7;
+  stroke: #f59e0b;
+  stroke-dasharray: none;
+}
+
+.camino-bandera-asta {
+  stroke: #6b7280;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.camino-bandera {
+  fill: #9ca3af;
+  transition: fill 0.4s ease;
+}
+
+.camino-bandera.lograda {
+  fill: #f59e0b;
+}
+
+.camino-punta {
+  transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+
+.camino-punta-halo {
+  fill: #f97316;
+  opacity: 0.3;
+  animation: camino-latido 1.6s ease-in-out infinite;
+}
+
+.camino-punta-centro {
+  fill: #f97316;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+.camino-pct {
+  font-size: 15px;
+  font-weight: 700;
+  fill: #374151;
+}
+
+/* ---------- Botones (etiquetas) ---------- */
+
+.camino-boton {
+  position: absolute;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.camino-boton.lado-derecha {
+  padding-left: 70px;
+  padding-right: 8px;
+  text-align: left;
+}
+
+.camino-boton.lado-izquierda {
+  justify-content: flex-end;
+  padding-left: 8px;
+  padding-right: 70px;
+  text-align: right;
+}
+
+.camino-boton:hover,
+.camino-boton:focus-visible {
+  background-color: rgba(249, 115, 22, 0.08);
+  outline: none;
+}
+
+.camino-boton:focus-visible {
+  box-shadow: 0 0 0 2px #fb923c;
+}
+
+.camino-etiqueta {
+  display: block;
+  max-width: 150px;
+  min-width: 0;
+}
+
+.camino-nombre {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.camino-boton-punto {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.camino-boton-punto:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px #fb923c;
+}
+
+/* ---------- Animaciones ---------- */
+
+@keyframes camino-dibujar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes camino-llenar {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes camino-aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes camino-trazar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes camino-latido {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camino-base,
+  .camino-tramo,
+  .camino-nodo,
+  .camino-meta,
+  .camino-check,
+  .camino-halo,
+  .camino-punta-halo {
+    animation: none;
+  }
+
+  .camino-base {
+    stroke-dashoffset: 0;
+  }
+
+  .camino-check {
+    stroke-dashoffset: 0;
+  }
+
+  .camino-tramo,
+  .camino-anillo,
+  .camino-punta,
+  .camino-nodo {
+    transition: none;
+  }
+}
