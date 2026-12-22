@@ -1,0 +1,276 @@
+<div class="flex h-screen bg-gray-50 overflow-hidden">
+  <app-navbar-admin class="hidden md:block h-full flex-shrink-0"></app-navbar-admin>
+
+  <main class="consumo-ia flex-1 min-w-0 h-full overflow-y-auto">
+    <!-- Cabecera móvil -->
+    <div class="md:hidden flex items-center gap-2 border-b border-gray-200 bg-white px-3 py-2">
+      <a routerLink="/admin" class="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-orange-600 hover:bg-orange-50">
+        &larr; Panel administrador
+      </a>
+    </div>
+
+    <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5 min-w-0">
+      <header>
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-800">Consumo de IA</h1>
+        <p class="text-sm text-gray-500 max-w-3xl">
+          Tokens que usan el roadmap y Lucy, y su costo aproximado. El costo es una <strong>estimación</strong> con los
+          precios de referencia de cada modelo; la factura real está en la consola del proveedor de IA.
+        </p>
+      </header>
+
+      <!-- Periodo: filtros en una fila, arriba del contenido -->
+      <section class="consumo-periodo bg-white border border-gray-200 rounded-xl p-3 sm:p-4" aria-label="Periodo del reporte">
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Periodos rápidos">
+            <button *ngFor="let d of rapidos" type="button" (click)="elegirPeriodo(d)" [disabled]="cargando"
+              [attr.aria-pressed]="periodo === d"
+              class="consumo-rapido min-h-[44px] px-4 rounded-full border text-sm font-semibold transition-colors disabled:opacity-60"
+              [ngClass]="periodo === d ? 'bg-[#276BC7] border-[#276BC7] text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100'">
+              Últimos {{ d }} días
+            </button>
+          </div>
+          <form class="flex flex-wrap items-end gap-2" (ngSubmit)="aplicarRango()">
+            <label class="flex flex-col text-xs text-gray-600">
+              Desde
+              <input type="date" name="desde" [(ngModel)]="desde" [max]="hasta"
+                class="consumo-desde min-h-[44px] rounded-lg border border-gray-300 px-2 text-sm text-gray-900" />
+            </label>
+            <label class="flex flex-col text-xs text-gray-600">
+              Hasta
+              <input type="date" name="hasta" [(ngModel)]="hasta" [min]="desde"
+                class="consumo-hasta min-h-[44px] rounded-lg border border-gray-300 px-2 text-sm text-gray-900" />
+            </label>
+            <button type="submit" [disabled]="cargando"
+              class="consumo-aplicar min-h-[44px] px-4 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:bg-gray-300">
+              Aplicar
+            </button>
+          </form>
+        </div>
+        <p *ngIf="errorRango" class="consumo-error-rango text-sm text-red-700 mt-2" role="alert">{{ errorRango }}</p>
+      </section>
+
+      <div *ngIf="cargando && !reporte" class="text-sm text-gray-500" role="status">Cargando el consumo de IA...</div>
+
+      <div *ngIf="error" class="consumo-error rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+        <p>{{ error }}</p>
+        <button type="button" (click)="cargar()"
+          class="mt-2 min-h-[44px] px-4 rounded-lg border border-red-300 text-red-800 hover:bg-red-100 font-semibold">
+          Reintentar
+        </button>
+      </div>
+
+      <ng-container *ngIf="reporte as r">
+        <div [class.opacity-60]="cargando" class="space-y-5 transition-opacity">
+          <!-- Modelo activo -->
+          <section class="consumo-modelo flex flex-wrap items-center gap-x-4 gap-y-1 bg-white border border-gray-200 rounded-xl px-4 py-3">
+            <span class="text-sm text-gray-500">Modelo en uso</span>
+            <span class="font-semibold text-gray-900 break-all">{{ r.modeloActivo.modelo }}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-900">{{ r.modeloActivo.proveedor }}</span>
+            <span class="text-sm text-gray-600">{{ r.modeloActivo.externo ? textoPrecio(r.modeloActivo.precio) : 'Plantilla local, sin costo' }}</span>
+          </section>
+
+          <!-- Cifras principales -->
+          <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Resumen del periodo">
+            <div class="consumo-costo bg-white border border-gray-200 rounded-xl p-4">
+              <p class="text-sm text-gray-500">Costo estimado</p>
+              <p class="text-3xl font-bold text-gray-900 mt-1">{{ usd(r.totales.costoEstimado) }} <span class="text-base font-semibold text-gray-500">USD</span></p>
+              <p class="text-xs text-gray-500 mt-1">{{ fechaCorta(r.desde) }} – {{ fechaCorta(r.hasta) }} ({{ r.dias }} días)</p>
+            </div>
+            <div class="consumo-proyeccion bg-white border border-gray-200 rounded-xl p-4">
+              <p class="text-sm text-gray-500">Proyección mensual</p>
+              <p class="text-3xl font-bold text-gray-900 mt-1">{{ usd(r.totales.proyeccionMensual) }} <span class="text-base font-semibold text-gray-500">USD</span></p>
+              <p class="text-xs text-gray-500 mt-1">Si el uso sigue igual durante 30 días</p>
+            </div>
+            <div class="consumo-tokens bg-white border border-gray-200 rounded-xl p-4">
+              <p class="text-sm text-gray-500">Tokens</p>
+              <p class="text-3xl font-bold text-gray-900 mt-1">{{ numero(r.totales.tokensEntrada + r.totales.tokensSalida) }}</p>
+              <p class="text-xs text-gray-500 mt-1">{{ numero(r.totales.tokensEntrada) }} de entrada · {{ numero(r.totales.tokensSalida) }} de salida</p>
+            </div>
+            <div class="consumo-llamadas bg-white border border-gray-200 rounded-xl p-4">
+              <p class="text-sm text-gray-500">Llamadas a la IA</p>
+              <p class="text-3xl font-bold text-gray-900 mt-1">{{ numero(r.totales.llamadas) }}</p>
+              <p class="text-xs text-gray-500 mt-1">
+                {{ numero(r.totales.usuarios) }} {{ r.totales.usuarios === 1 ? 'usuario' : 'usuarios' }} ·
+                {{ usd(r.totales.costoPromedioPorLlamada) }} USD por llamada
+              </p>
+            </div>
+          </section>
+
+          <p *ngIf="r.totales.degradadas || r.totales.plantilla" class="consumo-degradadas text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2">
+            <span aria-hidden="true">⚠</span>
+            {{ numero(r.totales.degradadas) }} {{ r.totales.degradadas === 1 ? 'llamada terminó' : 'llamadas terminaron' }} sin respuesta de la IA
+            (se mostró la plantilla) y {{ numero(r.totales.plantilla) }} usaron la plantilla local. No suman costo.
+          </p>
+          <p *ngIf="r.totales.modelosSinPrecio" class="consumo-sin-precio text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2">
+            <span aria-hidden="true">⚠</span>
+            Hay consumo de modelos sin precio de referencia: el costo mostrado es un mínimo. Agrega su precio en AI_PRECIOS.
+          </p>
+
+          <!-- Gráfico diario -->
+          <section class="consumo-grafico bg-white border border-gray-200 rounded-xl p-4" aria-labelledby="titulo-grafico">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <h2 id="titulo-grafico" class="text-base font-semibold text-gray-900">Consumo por día</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden" role="group" aria-label="Medida del gráfico">
+                  <button type="button" (click)="elegirMetrica('costo')" [attr.aria-pressed]="metrica === 'costo'"
+                    class="consumo-metrica min-h-[40px] px-3 text-sm" [ngClass]="metrica === 'costo' ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-100'">Costo</button>
+                  <button type="button" (click)="elegirMetrica('tokens')" [attr.aria-pressed]="metrica === 'tokens'"
+                    class="consumo-metrica min-h-[40px] px-3 text-sm border-l border-gray-300" [ngClass]="metrica === 'tokens' ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-100'">Tokens</button>
+                  <button type="button" (click)="elegirMetrica('llamadas')" [attr.aria-pressed]="metrica === 'llamadas'"
+                    class="consumo-metrica min-h-[40px] px-3 text-sm border-l border-gray-300" [ngClass]="metrica === 'llamadas' ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-100'">Llamadas</button>
+                </div>
+                <button type="button" (click)="verTabla = !verTabla" [attr.aria-expanded]="verTabla"
+                  class="consumo-ver-tabla min-h-[40px] px-3 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-100">
+                  {{ verTabla ? 'Ver gráfico' : 'Ver como tabla' }}
+                </button>
+              </div>
+            </div>
+
+            <div *ngIf="!verTabla" class="relative">
+              <svg #grafico [attr.viewBox]="'0 0 ' + ancho + ' ' + alto" class="w-full h-auto select-none outline-none focus-visible:ring-2 focus-visible:ring-orange-400 rounded"
+                tabindex="0" role="img"
+                [attr.aria-label]="'Consumo por día, ' + metrica + '. Usa las flechas para recorrer los días.'"
+                (mousemove)="alMoverPuntero($event, grafico)" (mouseleave)="activa = null" (keydown)="alTeclado($event)"
+                (blur)="activa = null">
+                <!-- Rejilla y eje Y, recesivos -->
+                <g *ngFor="let m of marcasY">
+                  <line [attr.x1]="margenIzq" [attr.x2]="ancho - margenDer" [attr.y1]="m.y" [attr.y2]="m.y"
+                    stroke="#E5E7EB" stroke-width="1" />
+                  <text [attr.x]="margenIzq - 6" [attr.y]="m.y + 4" text-anchor="end" font-size="11" fill="#6B7280">{{ etiquetaEje(m.valor) }}</text>
+                </g>
+                <!-- Columna activa -->
+                <rect *ngIf="activa !== null && barras[activa]" [attr.x]="barras[activa].xColumna" y="12"
+                  [attr.width]="barras[activa].anchoColumna" [attr.height]="baseY - 12" fill="#276BC7" fill-opacity="0.08" />
+                <!-- Barras -->
+                <path *ngFor="let b of barras; let i = index" [attr.d]="rutaBarra(b)" fill="#276BC7"
+                  [attr.fill-opacity]="activa === null || activa === i ? 1 : 0.45" class="consumo-barra transition-opacity" />
+                <!-- Eje X -->
+                <line [attr.x1]="margenIzq" [attr.x2]="ancho - margenDer" [attr.y1]="baseY" [attr.y2]="baseY" stroke="#9CA3AF" stroke-width="1" />
+                <text *ngFor="let b of marcasX; let ultimo = last; let primero = first" [attr.x]="b.xColumna + b.anchoColumna / 2"
+                  [attr.y]="baseY + 18" font-size="11" fill="#6B7280"
+                  [attr.text-anchor]="primero ? 'start' : (ultimo ? 'end' : 'middle')">{{ fechaCorta(b.dia.fecha) }}</text>
+              </svg>
+
+              <!-- Tooltip: el valor primero, luego la etiqueta -->
+              <div *ngIf="activa !== null && barras[activa] as b" class="consumo-tooltip pointer-events-none absolute top-0 -translate-x-1/2 bg-white border border-gray-200 shadow-lg rounded-lg px-3 py-2 text-xs text-gray-700 min-w-[10rem]"
+                [style.left.%]="posicionTooltip(b)" role="status">
+                <p class="text-sm font-bold text-gray-900">{{ textoMetrica(valorDe(b.dia)) }}</p>
+                <p class="text-gray-500 mb-1">{{ fechaCorta(b.dia.fecha) }}</p>
+                <p>{{ numero(b.dia.llamadas) }} llamadas</p>
+                <p>{{ numero(b.dia.tokensEntrada) }} tokens de entrada · {{ numero(b.dia.tokensSalida) }} de salida</p>
+                <p>{{ usd(b.dia.costoEstimado) }} USD</p>
+              </div>
+
+              <p *ngIf="!r.totales.llamadas" class="absolute inset-0 flex items-center justify-center text-sm text-gray-500">
+                No hubo consumo de IA en este periodo.
+              </p>
+            </div>
+
+            <!-- Vista de tabla -->
+            <div *ngIf="verTabla" class="overflow-x-auto">
+              <table class="consumo-tabla-dias w-full text-sm">
+                <thead>
+                  <tr class="text-left text-gray-500 border-b border-gray-200">
+                    <th class="py-2 pr-3 font-medium">Día</th>
+                    <th class="py-2 pr-3 font-medium text-right">Llamadas</th>
+                    <th class="py-2 pr-3 font-medium text-right">Tokens entrada</th>
+                    <th class="py-2 pr-3 font-medium text-right">Tokens salida</th>
+                    <th class="py-2 font-medium text-right">Costo (USD)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let d of diasConConsumo" class="border-b border-gray-100">
+                    <td class="py-2 pr-3 whitespace-nowrap">{{ d.fecha | date:'dd/MM/yyyy' }}</td>
+                    <td class="py-2 pr-3 text-right">{{ numero(d.llamadas) }}</td>
+                    <td class="py-2 pr-3 text-right">{{ numero(d.tokensEntrada) }}</td>
+                    <td class="py-2 pr-3 text-right">{{ numero(d.tokensSalida) }}</td>
+                    <td class="py-2 text-right">{{ usd(d.costoEstimado) }}</td>
+                  </tr>
+                  <tr *ngIf="!diasConConsumo.length">
+                    <td colspan="5" class="py-4 text-center text-gray-500">No hubo consumo de IA en este periodo.</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="text-xs text-gray-500 mt-2">Solo los días con consumo.</p>
+            </div>
+          </section>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Por función -->
+            <section class="consumo-por-modulo bg-white border border-gray-200 rounded-xl p-4 min-w-0" aria-labelledby="titulo-modulo">
+              <h2 id="titulo-modulo" class="text-base font-semibold text-gray-900 mb-3">Por función</h2>
+              <p *ngIf="!r.porModulo.length" class="text-sm text-gray-500">Sin consumo en el periodo.</p>
+              <ul class="space-y-4">
+                <li *ngFor="let m of r.porModulo">
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <span class="font-semibold text-gray-900">{{ nombreModulo(m.modulo) }}</span>
+                    <span class="text-sm text-gray-900"><strong>{{ usd(m.costoEstimado) }} USD</strong> <span class="text-gray-500">· {{ parte(m.costoEstimado) }} %</span></span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-gray-100 overflow-hidden mt-1" aria-hidden="true">
+                    <div class="h-full rounded-full bg-[#276BC7] transition-all duration-700" [style.width.%]="parte(m.costoEstimado)"></div>
+                  </div>
+                  <p class="text-xs text-gray-500 mt-1">
+                    {{ numero(m.llamadas) }} llamadas · {{ numero(m.tokensEntrada + m.tokensSalida) }} tokens
+                  </p>
+                </li>
+              </ul>
+            </section>
+
+            <!-- Por modelo -->
+            <section class="consumo-por-modelo bg-white border border-gray-200 rounded-xl p-4 min-w-0" aria-labelledby="titulo-modelo">
+              <h2 id="titulo-modelo" class="text-base font-semibold text-gray-900 mb-3">Por modelo</h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead>
+                    <tr class="text-left text-gray-500 border-b border-gray-200">
+                      <th class="py-2 pr-3 font-medium">Modelo</th>
+                      <th class="py-2 pr-3 font-medium text-right">Llamadas</th>
+                      <th class="py-2 pr-3 font-medium text-right">Tokens</th>
+                      <th class="py-2 font-medium text-right">Costo (USD)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let m of r.porModelo" class="border-b border-gray-100 align-top">
+                      <td class="py-2 pr-3">
+                        <span class="block font-medium text-gray-900 break-all">{{ m.modelo || m.proveedor }}</span>
+                        <span class="block text-xs text-gray-500">{{ m.proveedor === 'plantilla' ? 'Plantilla local, sin costo' : textoPrecio(m.precio) }}</span>
+                      </td>
+                      <td class="py-2 pr-3 text-right">{{ numero(m.llamadas) }}</td>
+                      <td class="py-2 pr-3 text-right whitespace-nowrap">{{ numero(m.tokensEntrada + m.tokensSalida) }}</td>
+                      <td class="py-2 text-right">{{ usd(m.costoEstimado) }}</td>
+                    </tr>
+                    <tr *ngIf="!r.porModelo.length">
+                      <td colspan="4" class="py-4 text-center text-gray-500">Sin consumo en el periodo.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Precios de referencia -->
+          <details class="consumo-precios bg-white border border-gray-200 rounded-xl p-4">
+            <summary class="cursor-pointer text-sm font-semibold text-gray-900 min-h-[32px]">Precios de referencia (USD por millón de tokens)</summary>
+            <table class="w-full text-sm mt-3">
+              <thead>
+                <tr class="text-left text-gray-500 border-b border-gray-200">
+                  <th class="py-2 pr-3 font-medium">Modelo</th>
+                  <th class="py-2 pr-3 font-medium text-right">Entrada</th>
+                  <th class="py-2 font-medium text-right">Salida</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let p of r.preciosReferencia" class="border-b border-gray-100">
+                  <td class="py-2 pr-3 break-all">{{ p.modelo }}</td>
+                  <td class="py-2 pr-3 text-right">{{ usd(p.entradaPorMillon) }}</td>
+                  <td class="py-2 text-right">{{ usd(p.salidaPorMillon) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="text-xs text-gray-500 mt-2">Se cambian con la variable AI_PRECIOS del servidor, sin tocar código.</p>
+          </details>
+        </div>
+      </ng-container>
+    </div>
+  </main>
+</div>

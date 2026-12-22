@@ -45,6 +45,28 @@
         </div>
       </div>
 
+      <!-- Consumo de IA (RF-33): resumen de los últimos 30 días; el detalle está en /admin/consumo-ia -->
+      <a *ngIf="consumoIa as ia" routerLink="/admin/consumo-ia"
+        class="dashboard-consumo-ia group flex flex-wrap items-center gap-x-8 gap-y-3 bg-white p-5 rounded-xl shadow-md mb-6 border border-transparent hover:border-blue-200 hover:shadow-lg transition">
+        <div class="min-w-[10rem]">
+          <p class="text-gray-500 text-sm">Consumo de IA · últimos 30 días</p>
+          <p class="text-2xl font-bold text-gray-900">{{ usdIa(ia.totales.costoEstimado) }} <span class="text-sm font-semibold text-gray-500">USD estimados</span></p>
+        </div>
+        <div>
+          <p class="text-gray-500 text-sm">Tokens</p>
+          <p class="text-lg font-semibold text-gray-900">{{ numeroIa(ia.totales.tokensEntrada + ia.totales.tokensSalida) }}</p>
+        </div>
+        <div>
+          <p class="text-gray-500 text-sm">Llamadas</p>
+          <p class="text-lg font-semibold text-gray-900">{{ numeroIa(ia.totales.llamadas) }}</p>
+        </div>
+        <div>
+          <p class="text-gray-500 text-sm">Proyección mensual</p>
+          <p class="text-lg font-semibold text-gray-900">{{ usdIa(ia.totales.proyeccionMensual) }} USD</p>
+        </div>
+        <span class="ml-auto text-sm font-semibold text-[#276BC7] group-hover:underline">Ver detalle &rarr;</span>
+      </a>
+
       <!-- Gráfico de Evolución Temporal de Emprendimientos -->
       <div class="bg-white p-6 rounded-xl shadow-md mb-6">
         <div class="flex items-center justify-between mb-4">

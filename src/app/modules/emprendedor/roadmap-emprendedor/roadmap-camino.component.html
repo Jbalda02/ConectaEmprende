@@ -1,0 +1,87 @@
+<!-- Camino vertical: a la derecha en pantallas grandes -->
+<nav *ngIf="vertical" class="camino camino-vertical relative mx-auto" aria-label="Camino de fases del roadmap"
+  [style.width.px]="ancho" [style.height.px]="alto">
+  <svg class="absolute inset-0 overflow-visible" [attr.width]="ancho" [attr.height]="alto"
+    [attr.viewBox]="'0 0 ' + ancho + ' ' + alto" aria-hidden="true" focusable="false">
+    <ng-container *ngTemplateOutlet="dibujo"></ng-container>
+  </svg>
+
+  <!-- Etiquetas: cada una es el botón que abre su fase -->
+  <button *ngFor="let n of nodos; trackBy: trackNodo" type="button" class="camino-boton"
+    [class.lado-derecha]="n.lado === 'derecha'" [class.lado-izquierda]="n.lado === 'izquierda'"
+    [style.top.px]="n.y - 32"
+    [style.left.px]="n.lado === 'derecha' ? n.x - 32 : 6"
+    [style.width.px]="n.lado === 'derecha' ? ancho - n.x + 28 : n.x + 26"
+    (click)="seleccionar.emit(n.orden)" (mouseenter)="enfocado = n.orden" (mouseleave)="enfocado = null"
+    (focus)="enfocado = n.orden" (blur)="enfocado = null" [attr.aria-label]="etiquetaAccesible(n)"
+    [attr.aria-current]="n.actual ? 'step' : null">
+    <span class="camino-etiqueta">
+      <span class="block text-[11px] font-bold uppercase tracking-wide" [style.color]="n.color">Fase {{ n.orden }}</span>
+      <span class="camino-nombre block text-sm font-semibold text-gray-900 leading-snug">{{ n.nombre }}</span>
+      <span class="block text-xs" [ngClass]="n.completada ? 'text-green-700 font-semibold' : 'text-gray-600'">
+        {{ n.completada ? '¡Completada!' : textoPorcentaje(n.porcentaje) + ' %' }}
+      </span>
+    </span>
+  </button>
+
+  <div class="camino-meta-texto absolute text-xs font-semibold text-gray-700"
+    [style.top.px]="meta.y - 9" [style.left.px]="meta.x < ancho / 2 ? meta.x + 26 : null"
+    [style.right.px]="meta.x >= ancho / 2 ? ancho - meta.x + 26 : null">
+    Meta · {{ textoPorcentaje(avanceGlobal) }} %
+  </div>
+</nav>
+
+<!-- Camino horizontal: compacto, en el celular -->
+<nav *ngIf="!vertical" class="camino camino-horizontal relative w-full" aria-label="Camino de fases del roadmap">
+  <svg class="block w-full h-auto overflow-visible" [attr.viewBox]="'0 0 ' + ancho + ' ' + alto"
+    preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+    <ng-container *ngTemplateOutlet="dibujo"></ng-container>
+    <!-- Porcentaje junto a cada nodo -->
+    <text *ngFor="let n of nodos; trackBy: trackNodo" class="camino-pct" text-anchor="middle"
+      [attr.x]="n.x" [attr.y]="n.y < 76 ? n.y + 46 : n.y - 38">
+      {{ n.completada ? '✓' : textoPorcentaje(n.porcentaje) + ' %' }}
+    </text>
+  </svg>
+  <button *ngFor="let n of nodos; trackBy: trackNodo" type="button" class="camino-boton-punto"
+    [style.left.%]="izquierdaPct(n.x)" [style.top.%]="arribaPct(n.y)"
+    (click)="seleccionar.emit(n.orden)" (focus)="enfocado = n.orden" (blur)="enfocado = null"
+    (mouseenter)="enfocado = n.orden" (mouseleave)="enfocado = null"
+    [attr.aria-label]="etiquetaAccesible(n)" [attr.aria-current]="n.actual ? 'step' : null"></button>
+</nav>
+
+<!-- Dibujo común: la serpiente, sus tramos de color, los nodos, la meta y "Tú estás aquí" -->
+<ng-template #dibujo>
+  <svg:path class="camino-base" [attr.d]="ruta" pathLength="100" />
+  <svg:path *ngFor="let s of segmentos; let i = index" #tramo class="camino-tramo" [attr.d]="s.d" pathLength="100"
+    [attr.stroke]="s.color" [style.--recorrido]="100 - s.porcentaje"
+    [style.animation-delay]="(0.5 + i * 0.3) + 's'" />
+
+  <svg:g *ngFor="let n of nodos; let i = index; trackBy: trackNodo" [attr.transform]="'translate(' + n.x + ' ' + n.y + ')'">
+    <svg:g class="camino-nodo" [class.actual]="n.actual" [class.completada]="n.completada"
+      [class.enfocado]="enfocado === n.orden" [style.animation-delay]="(0.2 + i * 0.15) + 's'">
+      <svg:circle *ngIf="n.actual" class="camino-halo" [attr.r]="radioAnillo + 8" [attr.fill]="n.color" />
+      <svg:circle class="camino-anillo-fondo" [attr.r]="radioAnillo" />
+      <svg:circle class="camino-anillo" [attr.r]="radioAnillo" [attr.stroke]="n.color"
+        [attr.stroke-dasharray]="circunferencia" [attr.stroke-dashoffset]="desplazamientoAnillo(n)"
+        transform="rotate(-90)" />
+      <svg:circle class="camino-disco" r="21" [attr.stroke]="n.color"
+        [attr.fill]="n.completada || n.actual ? n.color : '#ffffff'" />
+      <svg:text *ngIf="!n.completada" class="camino-numero" text-anchor="middle" dy="6"
+        [attr.fill]="n.actual ? '#ffffff' : n.color">{{ n.orden }}</svg:text>
+      <svg:path *ngIf="n.completada" class="camino-check" d="M -8 0 L -2.5 6 L 9 -6.5" />
+    </svg:g>
+  </svg:g>
+
+  <svg:g [attr.transform]="'translate(' + meta.x + ' ' + meta.y + ')'">
+    <svg:g class="camino-meta" [style.animation-delay]="(0.2 + nodos.length * 0.15) + 's'">
+      <svg:circle r="17" class="camino-meta-disco" [class.lograda]="avanceGlobal >= 100" />
+      <svg:path class="camino-bandera-asta" d="M -6 9 V -9" />
+      <svg:path class="camino-bandera" [class.lograda]="avanceGlobal >= 100" d="M -6 -9 H 7 L 3.5 -4.5 L 7 0 H -6 Z" />
+    </svg:g>
+  </svg:g>
+
+  <svg:g *ngIf="punta" class="camino-punta" [style.transform]="'translate(' + punta.x + 'px, ' + punta.y + 'px)'">
+    <svg:circle class="camino-punta-halo" r="11" />
+    <svg:circle class="camino-punta-centro" r="6" />
+  </svg:g>
+</ng-template>

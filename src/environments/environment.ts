@@ -24,6 +24,8 @@ export const environment  = {
     // Sprint 5: roadmap adaptativo (RF-12 a RF-17) y asistente con IA (RF-18 a RF-22), docs/api/roadmap.md y asistente.md
     api_roadmap: '/v1/roadmap',
     api_asistente: '/v1/asistente',
+    // Consumo de IA y costo estimado para el administrador (RF-33), docs/api/consumo-ia.md
+    api_admin_consumo_ia: '/v1/admin/consumo-ia',
     // Aviso de sesión por vencer (RF-39): minutos antes del `exp` del JWT en que aparece el aviso
     sesion_aviso_minutos: 5,
     version: 'development'

@@ -1,15 +1,15 @@
-<div class="min-h-screen flex flex-col bg-white">
+<div class="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 to-white">
 	<app-navbar></app-navbar>
 
-	<main class="roadmap-emprendedor flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-w-0">
+	<main class="roadmap-emprendedor flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-w-0">
 		<div class="flex flex-wrap gap-x-4 mb-2">
 			<a routerLink="/emprendedor/roadmap"
-				class="inline-flex items-center min-h-[44px] text-sm text-gray-600 hover:text-gray-900">
-				&larr; Mis roadmaps
+				class="group inline-flex items-center gap-1 min-h-[44px] text-sm text-gray-600 hover:text-gray-900">
+				<span class="transition-transform group-hover:-translate-x-1" aria-hidden="true">&larr;</span> Mis roadmaps
 			</a>
 			<a routerLink="/emprendedor/asistente"
-				class="inline-flex items-center min-h-[44px] text-sm text-blue-700 hover:text-blue-900 underline">
-				Preguntar al asistente
+				class="inline-flex items-center gap-1 min-h-[44px] text-sm text-blue-700 hover:text-blue-900 underline">
+				Preguntar a Lucy
 			</a>
 		</div>
 
@@ -34,221 +34,332 @@
 		</div>
 
 		<!-- Generando: la IA puede tardar -->
-		<div *ngIf="generando" class="roadmap-generando flex flex-col items-center text-center py-10 px-4 mb-6 bg-orange-50 border border-orange-200 rounded-xl"
+		<div *ngIf="generando" class="roadmap-generando animar-entrada flex flex-col items-center text-center py-10 px-4 mb-6 bg-white border border-orange-200 rounded-2xl shadow-sm"
 			role="status" aria-live="polite">
-			<svg class="animate-spin h-10 w-10 text-orange-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none"
-				viewBox="0 0 24 24" aria-hidden="true">
-				<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-				<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-			</svg>
+			<div class="generando-puntos flex gap-2 mb-5" aria-hidden="true">
+				<span *ngFor="let c of ['#6E8F1E', '#0B7A94', '#C9740A', '#C15836', '#276BC7']; let i = index"
+					class="w-4 h-4 rounded-full" [style.background-color]="c" [style.animation-delay]="(i * 0.15) + 's'"></span>
+			</div>
 			<p class="text-base font-semibold text-gray-900">Estamos preparando tu roadmap</p>
-			<p class="text-sm text-gray-600 mt-1">Analizamos tu perfil y los indicadores de tu emprendimiento. Puede tardar unos segundos.</p>
+			<p class="text-sm text-gray-600 mt-1">Analizamos lo que ofrece tu emprendimiento, a quién se dirige y sus indicadores. Puede tardar unos segundos.</p>
+			<div class="generando-pasos relative h-5 mt-3 w-full max-w-xs text-sm font-medium text-orange-700" aria-hidden="true">
+				<span>Leyendo tu emprendimiento…</span>
+				<span>Diseñando las fases…</span>
+				<span>Afinando las tareas…</span>
+			</div>
 		</div>
 
 		<p *ngIf="errorGeneracion" class="roadmap-error-generacion text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3 mb-4"
 			role="alert">{{ errorGeneracion }}</p>
-		<p *ngIf="aviso && !generando" class="roadmap-aviso text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg px-4 py-3 mb-4"
+		<p *ngIf="aviso && !generando" class="roadmap-aviso animar-entrada text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg px-4 py-3 mb-4"
 			role="status">{{ aviso }}</p>
 
 		<!-- Sin roadmap -->
-		<section *ngIf="sinRoadmap && !cargando && !generando" class="roadmap-vacio text-center border border-gray-200 rounded-xl p-6 sm:p-10">
+		<section *ngIf="sinRoadmap && !cargando && !generando"
+			class="roadmap-vacio animar-entrada text-center bg-white border border-gray-200 rounded-2xl shadow-sm p-6 sm:p-10">
+			<div class="flex justify-center items-end gap-3 mb-5" aria-hidden="true">
+				<span *ngFor="let c of ['#6E8F1E', '#0B7A94', '#C9740A', '#C15836', '#276BC7']; let i = index"
+					class="vacio-hito w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold shadow"
+					[style.background-color]="c" [style.animation-delay]="(i * 0.12) + 's'"
+					[style.margin-bottom.px]="i % 2 === 0 ? 0 : 18">{{ i + 1 }}</span>
+			</div>
 			<h1 class="text-xl sm:text-2xl font-bold text-[#276BC7] mb-2">Este emprendimiento aún no tiene roadmap</h1>
 			<p class="text-sm text-gray-600 mb-6 max-w-xl mx-auto">
-				Generaremos un plan por fases a partir de tu perfil de emprendedor y de los indicadores de tu
-				emprendimiento: visualizaciones, valoraciones, autoevaluaciones y estado de publicación.
+				Generaremos un plan por fases a partir de los datos de tu emprendimiento (qué ofrece, a quién se dirige
+				y qué lo diferencia) y de sus indicadores: visualizaciones, valoraciones y autoevaluaciones.
 			</p>
 			<button type="button" (click)="generar()"
-				class="roadmap-generar w-full sm:w-auto min-h-[44px] px-6 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold">
+				class="roadmap-generar w-full sm:w-auto min-h-[44px] px-6 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold shadow-md hover:shadow-lg transition active:scale-95">
 				Generar roadmap
 			</button>
 		</section>
 
 		<ng-container *ngIf="roadmap && !cargando && !error">
-			<header class="mb-5">
-				<p class="text-sm text-gray-500">Roadmap del emprendimiento</p>
-				<h1 class="text-2xl sm:text-3xl font-bold text-[#276BC7] break-words">{{ roadmap.nombreEmprendimiento }}</h1>
-				<div class="flex flex-wrap items-center gap-2 mt-2 text-sm text-gray-600">
-					<span class="roadmap-origen inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
-						[ngClass]="esRoadmapBase ? 'bg-amber-100 text-amber-900' : (esHeredado ? 'bg-gray-100 text-gray-800' : 'bg-blue-100 text-blue-900')">
-						{{ roadmap.degradado ? 'Roadmap base (sin IA)' : textoOrigen() }}
-					</span>
-					<span *ngIf="!esHeredado">Versión {{ roadmap.version }}</span>
-					<span *ngIf="roadmap.fechaGeneracion">· {{ roadmap.fechaGeneracion | date:'dd/MM/yyyy, HH:mm' }}</span>
-				</div>
-			</header>
-
-			<!-- Respuesta degradada (RF-15) -->
-			<section *ngIf="roadmap.degradado" class="roadmap-degradado bg-amber-50 border border-amber-300 rounded-xl p-4 mb-5" role="status">
-				<p class="text-sm font-semibold text-amber-900">Roadmap base (sin IA)</p>
-				<p class="text-sm text-amber-900 mt-1">
-					{{ roadmap.mensajeContingencia || 'El servicio de IA no respondió. Te mostramos un roadmap base armado con tus datos; puedes regenerarlo más tarde.' }}
-				</p>
-			</section>
-
-			<!-- Roadmap heredado -->
-			<section *ngIf="esHeredado" class="roadmap-heredado bg-gray-50 border border-gray-300 rounded-xl p-4 mb-5">
-				<p class="text-sm font-semibold text-gray-900">Roadmap de la versión anterior de la plataforma</p>
-				<p class="text-sm text-gray-700 mt-1 mb-3">
-					Este roadmap no tiene seguimiento de tareas. Actualízalo para obtener uno nuevo basado en tu perfil y
-					tus indicadores, con avance automático.
-				</p>
-				<button type="button" (click)="actualizarHeredado()" [disabled]="generando"
-					class="roadmap-actualizar w-full sm:w-auto min-h-[44px] px-5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
-					Actualizar roadmap
-				</button>
-			</section>
-
-			<!-- Avance global -->
-			<section *ngIf="!esHeredado" class="roadmap-avance border border-gray-200 rounded-xl p-4 sm:p-5 mb-5" aria-labelledby="titulo-avance">
-				<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-2">
-					<h2 id="titulo-avance" class="text-base font-semibold text-gray-900">Avance general</h2>
-					<span class="roadmap-porcentaje text-sm text-gray-700 whitespace-nowrap">
-						<strong>{{ textoPorcentaje(roadmap.avance) }} %</strong>
-						<span class="text-gray-500"> · {{ roadmap.avance.completadas }} de {{ roadmap.avance.totalTareas }} tareas</span>
-					</span>
-				</div>
-				<div class="h-4 w-full rounded-full bg-gray-200 overflow-hidden" role="progressbar"
-					aria-label="Avance general del roadmap" aria-valuemin="0" aria-valuemax="100"
-					[attr.aria-valuenow]="porcentaje(roadmap.avance)">
-					<div class="h-full rounded-full bg-green-600 transition-all" [style.width.%]="porcentaje(roadmap.avance)"></div>
-				</div>
-				<p *ngIf="roadmap.siguienteTarea as siguiente" class="text-sm text-gray-700 mt-3 break-words">
-					<span class="font-semibold">Siguiente paso:</span> {{ siguiente.titulo }}
-					<span *ngIf="roadmap.faseActual" class="text-gray-500">(fase {{ roadmap.faseActual.nombre }})</span>
-				</p>
-				<p *ngIf="!roadmap.siguienteTarea && roadmap.avance.totalTareas" class="text-sm text-green-800 mt-3">
-					Completaste todas las tareas de este roadmap.
-				</p>
-			</section>
-
-			<!-- Regenerar (RF-14) -->
-			<div *ngIf="!esHeredado && !confirmandoRegeneracion" class="mb-6">
-				<button type="button" (click)="pedirRegeneracion()" [disabled]="generando"
-					class="roadmap-regenerar w-full sm:w-auto min-h-[44px] px-5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed">
-					Regenerar roadmap
-				</button>
-			</div>
-			<div *ngIf="confirmandoRegeneracion" class="roadmap-confirmacion bg-amber-50 border border-amber-300 rounded-xl p-4 mb-6"
-				role="alertdialog" aria-labelledby="roadmap-confirmacion-titulo" aria-describedby="roadmap-confirmacion-texto">
-				<p id="roadmap-confirmacion-titulo" class="text-sm font-semibold text-amber-900 mb-1">¿Regenerar el roadmap?</p>
-				<p id="roadmap-confirmacion-texto" class="text-sm text-amber-900 mb-4">
-					Se creará un roadmap nuevo con tus datos actuales; las tareas manuales que marcaste y tus
-					valoraciones de las recomendaciones no se conservan. Las tareas que el sistema verifica se
-					vuelven a revisar. La versión actual queda guardada como historial.
-				</p>
-				<div class="flex flex-col sm:flex-row gap-3">
-					<button type="button" (click)="confirmarRegeneracion()"
-						class="roadmap-confirmar min-h-[44px] px-5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold">
-						Sí, regenerar
-					</button>
-					<button type="button" (click)="cancelarRegeneracion()"
-						class="roadmap-cancelar min-h-[44px] px-5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold">
-						Cancelar
-					</button>
-				</div>
-			</div>
-
-			<!-- Fases -->
-			<ol class="space-y-5">
-				<li *ngFor="let fase of roadmap.fases; trackBy: trackFase" class="roadmap-fase border rounded-xl p-4 sm:p-5 min-w-0"
-					[ngClass]="esFaseActual(fase) ? 'border-orange-300 bg-orange-50/40' : 'border-gray-200'">
-					<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-						<h2 class="text-lg font-bold text-gray-900 break-words min-w-0">
-							<span class="text-gray-500 font-semibold">Fase {{ fase.orden }}:</span> {{ fase.nombre }}
-						</h2>
-						<span *ngIf="esFaseActual(fase)" class="inline-block px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-xs font-semibold">
-							Fase actual
-						</span>
-					</div>
-					<p *ngIf="fase.objetivo" class="text-sm text-gray-600 mt-1 break-words">{{ fase.objetivo }}</p>
-
-					<div *ngIf="!esHeredado" class="mt-3">
-						<div class="flex justify-between text-xs text-gray-600 mb-1">
-							<span>{{ fase.avance.completadas }} de {{ fase.avance.totalTareas }} tareas</span>
-							<span>{{ textoPorcentaje(fase.avance) }} %</span>
+			<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8 xl:gap-10 min-w-0">
+				<div class="min-w-0">
+					<header class="mb-5 animar-entrada">
+						<p class="text-sm text-gray-500">Roadmap del emprendimiento</p>
+						<h1 class="text-2xl sm:text-3xl font-bold text-[#276BC7] break-words">{{ roadmap.nombreEmprendimiento }}</h1>
+						<div class="flex flex-wrap items-center gap-2 mt-2 text-sm text-gray-600">
+							<span class="roadmap-origen inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"
+								[ngClass]="esRoadmapBase ? 'bg-amber-100 text-amber-900' : (esHeredado ? 'bg-gray-100 text-gray-800' : 'bg-blue-100 text-blue-900')">
+								{{ roadmap.degradado ? 'Roadmap base (sin IA)' : textoOrigen() }}
+							</span>
+							<span *ngIf="!esHeredado">Versión {{ roadmap.version }}</span>
+							<span *ngIf="roadmap.fechaGeneracion">· {{ roadmap.fechaGeneracion | date:'dd/MM/yyyy, HH:mm' }}</span>
 						</div>
-						<div class="h-2.5 w-full rounded-full bg-gray-200 overflow-hidden" role="progressbar"
-							[attr.aria-label]="'Avance de la fase ' + fase.nombre" aria-valuemin="0" aria-valuemax="100"
-							[attr.aria-valuenow]="porcentaje(fase.avance)">
-							<div class="h-full rounded-full bg-green-600 transition-all" [style.width.%]="porcentaje(fase.avance)"></div>
+					</header>
+
+					<!-- Respuesta degradada (RF-15) -->
+					<section *ngIf="roadmap.degradado" class="roadmap-degradado bg-amber-50 border border-amber-300 rounded-xl p-4 mb-5" role="status">
+						<p class="text-sm font-semibold text-amber-900">Roadmap base (sin IA)</p>
+						<p class="text-sm text-amber-900 mt-1">
+							{{ roadmap.mensajeContingencia || 'El servicio de IA no respondió. Te mostramos un roadmap base armado con tus datos; puedes regenerarlo más tarde.' }}
+						</p>
+					</section>
+
+					<!-- Roadmap heredado -->
+					<section *ngIf="esHeredado" class="roadmap-heredado bg-gray-50 border border-gray-300 rounded-xl p-4 mb-5">
+						<p class="text-sm font-semibold text-gray-900">Roadmap de la versión anterior de la plataforma</p>
+						<p class="text-sm text-gray-700 mt-1 mb-3">
+							Este roadmap no tiene seguimiento de tareas. Actualízalo para obtener uno nuevo basado en tu
+							emprendimiento y tus indicadores, con avance automático.
+						</p>
+						<button type="button" (click)="actualizarHeredado()" [disabled]="generando"
+							class="roadmap-actualizar w-full sm:w-auto min-h-[44px] px-5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed">
+							Actualizar roadmap
+						</button>
+					</section>
+
+					<!-- Avance global -->
+					<section *ngIf="!esHeredado"
+						class="roadmap-avance avance-fondo animar-entrada relative overflow-hidden rounded-2xl p-5 sm:p-6 mb-5 text-white shadow-lg"
+						aria-labelledby="titulo-avance">
+						<div class="relative flex items-center gap-4 sm:gap-6">
+							<div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0" aria-hidden="true">
+								<svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+									<circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="10" />
+									<circle class="avance-anillo" cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-width="10"
+										stroke-linecap="round" [attr.stroke-dasharray]="circunferenciaAvance"
+										[attr.stroke-dashoffset]="circunferenciaAvance * (1 - porcentaje(roadmap.avance) / 100)" />
+								</svg>
+								<span class="absolute inset-0 flex items-center justify-center text-xl sm:text-2xl font-extrabold">
+									{{ textoPorcentaje(roadmap.avance) }}%
+								</span>
+							</div>
+							<div class="flex-1 min-w-0">
+								<h2 id="titulo-avance" class="text-lg font-bold">Avance general</h2>
+								<span class="roadmap-porcentaje block text-sm text-white/90">
+									<strong class="text-white">{{ textoPorcentaje(roadmap.avance) }} %</strong>
+									<span> · {{ roadmap.avance.completadas }} de {{ roadmap.avance.totalTareas }} tareas</span>
+								</span>
+								<div class="h-2.5 w-full rounded-full bg-white/25 overflow-hidden mt-3" role="progressbar"
+									aria-label="Avance general del roadmap" aria-valuemin="0" aria-valuemax="100"
+									[attr.aria-valuenow]="porcentaje(roadmap.avance)">
+									<div class="avance-barra h-full rounded-full bg-white" [style.width.%]="porcentaje(roadmap.avance)"></div>
+								</div>
+							</div>
+						</div>
+						<p *ngIf="roadmap.siguienteTarea as siguiente" class="relative text-sm mt-4 break-words bg-white/15 rounded-xl px-3 py-2">
+							<span class="font-semibold">Siguiente paso:</span> {{ siguiente.titulo }}
+							<span *ngIf="roadmap.faseActual" class="text-white/80">(fase {{ roadmap.faseActual.nombre }})</span>
+						</p>
+						<p *ngIf="!roadmap.siguienteTarea && roadmap.avance.totalTareas" class="relative text-sm mt-4 font-semibold">
+							🎉 Completaste todas las tareas de este roadmap.
+						</p>
+					</section>
+
+					<!-- Camino en el celular -->
+					<section *ngIf="!esHeredado && roadmap.fases.length" class="lg:hidden bg-white border border-gray-200 rounded-2xl p-3 mb-5 shadow-sm">
+						<p class="text-sm font-semibold text-gray-700 px-1 mb-1">Tu camino</p>
+						<app-roadmap-camino orientacion="horizontal" [fases]="roadmap.fases"
+							[faseActual]="roadmap.faseActual?.orden ?? null" [avanceGlobal]="porcentaje(roadmap.avance)"
+							(seleccionar)="irAFase($event)"></app-roadmap-camino>
+					</section>
+
+					<!-- Regenerar (RF-14) -->
+					<div *ngIf="!esHeredado && !confirmandoRegeneracion" class="mb-6">
+						<button type="button" (click)="pedirRegeneracion()" [disabled]="generando"
+							class="roadmap-regenerar group inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] px-5 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 text-sm font-semibold disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed transition">
+							<svg class="w-4 h-4 transition-transform duration-500 group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+								<path stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M20 20v-6h-6M5.5 15a7 7 0 0011.9 2.5M18.5 9A7 7 0 006.6 6.5" />
+							</svg>
+							Regenerar roadmap
+						</button>
+					</div>
+					<div *ngIf="confirmandoRegeneracion" class="roadmap-confirmacion animar-entrada bg-amber-50 border border-amber-300 rounded-xl p-4 mb-6"
+						role="alertdialog" aria-labelledby="roadmap-confirmacion-titulo" aria-describedby="roadmap-confirmacion-texto">
+						<p id="roadmap-confirmacion-titulo" class="text-sm font-semibold text-amber-900 mb-1">¿Regenerar el roadmap?</p>
+						<p id="roadmap-confirmacion-texto" class="text-sm text-amber-900 mb-4">
+							Se creará un roadmap nuevo con tus datos actuales; las tareas manuales que marcaste y tus
+							valoraciones de las recomendaciones no se conservan. Las tareas que el sistema verifica se
+							vuelven a revisar. La versión actual queda guardada como historial.
+						</p>
+						<div class="flex flex-col sm:flex-row gap-3">
+							<button type="button" (click)="confirmarRegeneracion()"
+								class="roadmap-confirmar min-h-[44px] px-5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold">
+								Sí, regenerar
+							</button>
+							<button type="button" (click)="cancelarRegeneracion()"
+								class="roadmap-cancelar min-h-[44px] px-5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-semibold">
+								Cancelar
+							</button>
 						</div>
 					</div>
 
-					<ul class="mt-4 space-y-3">
-						<li *ngFor="let tarea of fase.tareas; trackBy: trackTarea" class="roadmap-tarea rounded-lg border p-3 min-w-0"
-							[ngClass]="tarea.estado === 'COMPLETADA' ? 'border-green-200 bg-green-50/60' : (esSiguiente(tarea) ? 'border-orange-300 bg-white' : 'border-gray-200 bg-white')">
-							<div class="flex items-start gap-3">
-								<!-- Marca de la tarea manual -->
-								<button *ngIf="puedeMarcar(tarea); else marcaFija" type="button" (click)="alternarEstado(tarea)"
-									[disabled]="ocupada(tarea)" role="checkbox" [attr.aria-checked]="tarea.estado === 'COMPLETADA'"
-									[attr.aria-label]="(tarea.estado === 'COMPLETADA' ? 'Desmarcar: ' : 'Marcar como hecha: ') + tarea.titulo"
-									class="roadmap-marcar shrink-0 inline-flex items-center justify-center w-11 h-11 min-h-[44px] rounded-lg hover:bg-gray-100 disabled:opacity-50">
-									<span class="w-6 h-6 rounded border-2 inline-flex items-center justify-center"
-										[ngClass]="tarea.estado === 'COMPLETADA' ? 'bg-green-600 border-green-600 text-white' : 'border-gray-400 bg-white'"
-										aria-hidden="true">
-										<svg *ngIf="tarea.estado === 'COMPLETADA'" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-											<path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd" />
+					<!-- Fases -->
+					<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+						<h2 class="text-lg font-bold text-gray-900">Fases</h2>
+						<button type="button" (click)="todasAbiertas ? contraerTodo() : expandirTodo()"
+							class="roadmap-expandir min-h-[44px] px-3 rounded-lg text-sm font-semibold text-[#276BC7] hover:bg-blue-50">
+							{{ todasAbiertas ? 'Contraer todas' : 'Expandir todas' }}
+						</button>
+					</div>
+
+					<ol class="space-y-4">
+						<li *ngFor="let fase of roadmap.fases; let i = index; trackBy: trackFase" [id]="'roadmap-fase-' + fase.orden"
+							class="roadmap-fase fase-tarjeta bg-white border rounded-2xl shadow-sm min-w-0 scroll-mt-24"
+							[class.fase-actual]="esFaseActual(fase)" [class.fase-abierta]="estaAbierta(fase)"
+							[style.--color-fase]="colorFase(fase.orden)" [style.border-color]="esFaseActual(fase) ? colorFase(fase.orden) : null"
+							[style.animation-delay]="(i * 0.08) + 's'">
+							<h3 class="m-0">
+								<button type="button" class="roadmap-fase-cabecera w-full flex items-center gap-3 sm:gap-4 p-4 sm:p-5 text-left rounded-2xl"
+									(click)="alternarFase(fase)" [attr.aria-expanded]="estaAbierta(fase)"
+									[attr.aria-controls]="'roadmap-fase-cuerpo-' + fase.orden">
+									<!-- Insignia con anillo de avance -->
+									<span class="relative w-12 h-12 shrink-0" aria-hidden="true">
+										<svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
+											<circle cx="24" cy="24" r="21" fill="none" stroke="#E5E7EB" stroke-width="4" />
+											<circle class="fase-anillo" cx="24" cy="24" r="21" fill="none" [attr.stroke]="colorFase(fase.orden)"
+												stroke-width="4" stroke-linecap="round" [attr.stroke-dasharray]="circunferenciaFase"
+												[attr.stroke-dashoffset]="circunferenciaFase * (1 - porcentaje(fase.avance) / 100)" />
 										</svg>
+										<span class="fase-insignia absolute inset-[7px] rounded-full flex items-center justify-center text-white font-extrabold"
+											[style.background-color]="colorFase(fase.orden)">
+											<svg *ngIf="faseCompleta(fase); else numeroFase" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+												<path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd" />
+											</svg>
+											<ng-template #numeroFase>{{ fase.orden }}</ng-template>
+										</span>
 									</span>
+
+									<span class="flex-1 min-w-0">
+										<span class="flex flex-wrap items-center gap-2">
+											<span class="text-xs font-bold uppercase tracking-wide" [style.color]="colorFase(fase.orden)">Fase {{ fase.orden }}</span>
+											<span *ngIf="esFaseActual(fase)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-xs font-semibold">
+												<span class="punto-vivo w-1.5 h-1.5 rounded-full bg-orange-500" aria-hidden="true"></span>
+												Fase actual
+											</span>
+											<span *ngIf="faseCompleta(fase)" class="fase-lograda inline-block px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-xs font-semibold">
+												¡Completada!
+											</span>
+										</span>
+										<span class="block text-base sm:text-lg font-bold text-gray-900 break-words">{{ fase.nombre }}</span>
+										<span *ngIf="!esHeredado" class="block text-xs text-gray-600 mt-0.5">
+											{{ fase.avance.completadas }} de {{ fase.avance.totalTareas }} tareas · {{ textoPorcentaje(fase.avance) }} %
+										</span>
+									</span>
+
+									<svg class="fase-chevron w-5 h-5 shrink-0 text-gray-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+										<path fill-rule="evenodd" d="M5.3 7.3a1 1 0 011.4 0L10 10.6l3.3-3.3a1 1 0 111.4 1.4l-4 4a1 1 0 01-1.4 0l-4-4a1 1 0 010-1.4z" clip-rule="evenodd" />
+									</svg>
 								</button>
-								<ng-template #marcaFija>
-									<span class="shrink-0 w-6 h-6 mt-0.5 rounded-full border-2 inline-flex items-center justify-center"
-										[ngClass]="tarea.estado === 'COMPLETADA' ? 'bg-green-600 border-green-600 text-white' : 'border-gray-300 bg-white'"
-										aria-hidden="true">
-										<svg *ngIf="tarea.estado === 'COMPLETADA'" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-											<path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd" />
-										</svg>
-									</span>
-								</ng-template>
+							</h3>
 
-								<div class="flex-1 min-w-0">
-									<p class="text-sm font-semibold text-gray-900 break-words"
-										[class.line-through]="tarea.estado === 'COMPLETADA'" [class.text-gray-600]="tarea.estado === 'COMPLETADA'">
-										{{ tarea.titulo }}
-										<span class="sr-only">{{ tarea.estado === 'COMPLETADA' ? '(completada)' : '(pendiente)' }}</span>
-									</p>
-									<p *ngIf="tarea.descripcion" class="text-sm text-gray-600 mt-0.5 break-words">{{ tarea.descripcion }}</p>
+							<div *ngIf="!esHeredado" class="px-4 sm:px-5 pb-4 -mt-1">
+								<div class="h-2 w-full rounded-full bg-gray-100 overflow-hidden" role="progressbar"
+									[attr.aria-label]="'Avance de la fase ' + fase.nombre" aria-valuemin="0" aria-valuemax="100"
+									[attr.aria-valuenow]="porcentaje(fase.avance)">
+									<div class="fase-barra h-full rounded-full" [style.width.%]="porcentaje(fase.avance)"
+										[style.background-color]="colorFase(fase.orden)"></div>
+								</div>
+							</div>
 
-									<div class="flex flex-wrap items-center gap-2 mt-2">
-										<span *ngIf="esSiguiente(tarea)" class="inline-block px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-xs font-semibold">
-											Siguiente paso
-										</span>
-										<span *ngIf="tarea.tipoVerificacion === 'HITO'" class="roadmap-hito inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-900 text-xs break-words max-w-full">
-											Automática: {{ tarea.descripcionHito || 'la verifica el sistema con tus datos' }}
-										</span>
-										<span *ngIf="tarea.estado === 'COMPLETADA' && tarea.fechaCompletada" class="text-xs text-gray-500">
-											{{ tarea.completadaPor === 'SISTEMA' ? 'Verificada por el sistema' : 'Marcada por ti' }}
-											el {{ tarea.fechaCompletada | date:'dd/MM/yyyy' }}
-										</span>
+							<!-- Contenido desplegable -->
+							<div class="fase-cuerpo" [class.abierta]="estaAbierta(fase)" [id]="'roadmap-fase-cuerpo-' + fase.orden"
+								[attr.aria-hidden]="estaAbierta(fase) ? null : 'true'">
+								<div class="fase-contenido">
+									<div class="px-4 sm:px-5 pb-5">
+										<p *ngIf="fase.objetivo" class="text-sm text-gray-700 rounded-xl px-3 py-2 break-words"
+											[style.background-color]="tinteFase(fase.orden, '14')">
+											<span class="font-semibold" [style.color]="colorFase(fase.orden)">Objetivo:</span> {{ fase.objetivo }}
+										</p>
+
+										<ul class="mt-3 space-y-3">
+											<li *ngFor="let tarea of fase.tareas; let j = index; trackBy: trackTarea"
+												class="roadmap-tarea tarea rounded-xl border p-3 min-w-0"
+												[class.tarea-hecha]="tarea.estado === 'COMPLETADA'" [class.tarea-siguiente]="esSiguiente(tarea)"
+												[style.animation-delay]="(j * 0.05) + 's'"
+												[ngClass]="tarea.estado === 'COMPLETADA' ? 'border-green-200 bg-green-50/60' : (esSiguiente(tarea) ? 'border-orange-300 bg-white' : 'border-gray-200 bg-white')">
+												<div class="flex items-start gap-3">
+													<!-- Marca de la tarea manual -->
+													<button *ngIf="puedeMarcar(tarea); else marcaFija" type="button" (click)="alternarEstado(tarea)"
+														[disabled]="ocupada(tarea)" role="checkbox" [attr.aria-checked]="tarea.estado === 'COMPLETADA'"
+														[attr.aria-label]="(tarea.estado === 'COMPLETADA' ? 'Desmarcar: ' : 'Marcar como hecha: ') + tarea.titulo"
+														class="roadmap-marcar shrink-0 inline-flex items-center justify-center w-11 h-11 min-h-[44px] rounded-lg hover:bg-gray-100 disabled:opacity-50">
+														<span class="tarea-marca w-6 h-6 rounded-md border-2 inline-flex items-center justify-center transition-colors"
+															[ngClass]="tarea.estado === 'COMPLETADA' ? 'bg-green-600 border-green-600 text-white' : 'border-gray-400 bg-white'"
+															[style.border-color]="tarea.estado === 'COMPLETADA' ? null : colorFase(fase.orden)"
+															aria-hidden="true">
+															<svg *ngIf="tarea.estado === 'COMPLETADA'" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+																<path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd" />
+															</svg>
+														</span>
+													</button>
+													<ng-template #marcaFija>
+														<span class="tarea-marca shrink-0 w-6 h-6 mt-0.5 rounded-full border-2 inline-flex items-center justify-center"
+															[ngClass]="tarea.estado === 'COMPLETADA' ? 'bg-green-600 border-green-600 text-white' : 'border-gray-300 bg-white'"
+															aria-hidden="true">
+															<svg *ngIf="tarea.estado === 'COMPLETADA'" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+																<path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd" />
+															</svg>
+														</span>
+													</ng-template>
+
+													<div class="flex-1 min-w-0">
+														<p class="text-sm font-semibold text-gray-900 break-words"
+															[class.line-through]="tarea.estado === 'COMPLETADA'" [class.text-gray-600]="tarea.estado === 'COMPLETADA'">
+															{{ tarea.titulo }}
+															<span class="sr-only">{{ tarea.estado === 'COMPLETADA' ? '(completada)' : '(pendiente)' }}</span>
+														</p>
+														<p *ngIf="tarea.descripcion" class="text-sm text-gray-600 mt-0.5 break-words">{{ tarea.descripcion }}</p>
+
+														<div class="flex flex-wrap items-center gap-2 mt-2">
+															<span *ngIf="esSiguiente(tarea)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-xs font-semibold">
+																<span aria-hidden="true">👉</span> Siguiente paso
+															</span>
+															<span *ngIf="tarea.tipoVerificacion === 'HITO'" class="roadmap-hito inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-900 text-xs break-words max-w-full">
+																Automática: {{ tarea.descripcionHito || 'la verifica el sistema con tus datos' }}
+															</span>
+															<span *ngIf="tarea.estado === 'COMPLETADA' && tarea.fechaCompletada" class="text-xs text-gray-500">
+																{{ tarea.completadaPor === 'SISTEMA' ? 'Verificada por el sistema' : 'Marcada por ti' }}
+																el {{ tarea.fechaCompletada | date:'dd/MM/yyyy' }}
+															</span>
+														</div>
+
+														<!-- Retroalimentación (RF-17) -->
+														<div *ngIf="puedeCalificar(tarea)" class="roadmap-retro flex flex-wrap items-center gap-2 mt-2"
+															role="group" [attr.aria-label]="'¿Te sirve esta recomendación? ' + tarea.titulo">
+															<span class="text-xs text-gray-500">¿Te sirve?</span>
+															<button type="button" (click)="calificar(tarea, 'UTIL')" [disabled]="ocupada(tarea)"
+																[attr.aria-pressed]="tarea.retroalimentacion === 'UTIL'"
+																class="roadmap-util min-h-[44px] px-3 rounded-lg border text-xs font-semibold disabled:opacity-50 transition active:scale-95"
+																[ngClass]="tarea.retroalimentacion === 'UTIL' ? 'bg-green-600 border-green-600 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100'">
+																👍 Útil
+															</button>
+															<button type="button" (click)="calificar(tarea, 'NO_APLICA')" [disabled]="ocupada(tarea)"
+																[attr.aria-pressed]="tarea.retroalimentacion === 'NO_APLICA'"
+																class="roadmap-no-aplica min-h-[44px] px-3 rounded-lg border text-xs font-semibold disabled:opacity-50 transition active:scale-95"
+																[ngClass]="tarea.retroalimentacion === 'NO_APLICA' ? 'bg-gray-700 border-gray-700 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100'">
+																No aplica
+															</button>
+														</div>
+
+														<p *ngIf="tarea.id !== null && erroresTarea[tarea.id]" class="roadmap-error-tarea text-xs text-red-700 mt-2" role="alert">
+															{{ erroresTarea[tarea.id] }}
+														</p>
+													</div>
+												</div>
+											</li>
+										</ul>
 									</div>
-
-									<!-- Retroalimentación (RF-17) -->
-									<div *ngIf="puedeCalificar(tarea)" class="roadmap-retro flex flex-wrap items-center gap-2 mt-2"
-										role="group" [attr.aria-label]="'¿Te sirve esta recomendación? ' + tarea.titulo">
-										<span class="text-xs text-gray-500">¿Te sirve?</span>
-										<button type="button" (click)="calificar(tarea, 'UTIL')" [disabled]="ocupada(tarea)"
-											[attr.aria-pressed]="tarea.retroalimentacion === 'UTIL'"
-											class="roadmap-util min-h-[44px] px-3 rounded-lg border text-xs font-semibold disabled:opacity-50"
-											[ngClass]="tarea.retroalimentacion === 'UTIL' ? 'bg-green-600 border-green-600 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100'">
-											Útil
-										</button>
-										<button type="button" (click)="calificar(tarea, 'NO_APLICA')" [disabled]="ocupada(tarea)"
-											[attr.aria-pressed]="tarea.retroalimentacion === 'NO_APLICA'"
-											class="roadmap-no-aplica min-h-[44px] px-3 rounded-lg border text-xs font-semibold disabled:opacity-50"
-											[ngClass]="tarea.retroalimentacion === 'NO_APLICA' ? 'bg-gray-700 border-gray-700 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100'">
-											No aplica
-										</button>
-									</div>
-
-									<p *ngIf="tarea.id !== null && erroresTarea[tarea.id]" class="roadmap-error-tarea text-xs text-red-700 mt-2" role="alert">
-										{{ erroresTarea[tarea.id] }}
-									</p>
 								</div>
 							</div>
 						</li>
-					</ul>
-				</li>
-			</ol>
+					</ol>
+				</div>
+
+				<!-- Camino a la derecha (pantallas grandes) -->
+				<aside *ngIf="!esHeredado && roadmap.fases.length" class="hidden lg:block min-w-0" aria-label="Camino del roadmap">
+					<div class="camino-lateral sticky top-24 bg-white border border-gray-200 rounded-2xl shadow-sm p-4 animar-entrada">
+						<p class="text-base font-bold text-gray-900">Tu camino</p>
+						<p class="text-xs text-gray-500 mb-3">Pulsa una fase para verla</p>
+						<app-roadmap-camino orientacion="vertical" [fases]="roadmap.fases"
+							[faseActual]="roadmap.faseActual?.orden ?? null" [avanceGlobal]="porcentaje(roadmap.avance)"
+							(seleccionar)="irAFase($event)"></app-roadmap-camino>
+					</div>
+				</aside>
+			</div>
 		</ng-container>
 	</main>
 

@@ -15,6 +15,7 @@ import { BlogDetailComponent } from './modules/landing/blog-detail/blog-detail.c
 import { AdminEmprendimientosComponent } from './modules/admin/admin-emprendimientos/admin-emprendimientos.component';
 import { GestionEmprendedor } from './modules/emprendedor/gestion-emprendedor/tabs-emprendedor/gestion-emprendedor.component';
 import { RoadmapComponent } from './modules/landing/roadmap/roadmap.component';
+import { AdminConsumoIaComponent } from './modules/admin/admin-consumo-ia/admin-consumo-ia.component';
 import { AdminAutoevaluacionComponent } from './modules/admin/admin-autoevaluacion/admin-autoevaluacion.component';
 import { RoleGuard } from './core/services/role.guard';
 import { AuthGuard } from './core/services/auth.guard';
@@ -94,5 +95,7 @@ export const routes: Routes = [
   // Catálogos del perfil de emprendedor: sector, etapa y objetivo (RF-02, T3.4)
   { path: 'admin/catalogos', component: AdminCatalogosComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
   // Umbral que dispara la solicitud de autoevaluación (RF-11b, T4.8)
-  { path: 'admin/umbral-autoevaluacion', component: AdminUmbralComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } }
+  { path: 'admin/umbral-autoevaluacion', component: AdminUmbralComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } },
+  // RF-33: consumo de IA (tokens) y costo estimado
+  { path: 'admin/consumo-ia', component: AdminConsumoIaComponent, canActivate: [RoleGuard], data: { roles: ['ADMINISTRADOR'] } }
 ];
